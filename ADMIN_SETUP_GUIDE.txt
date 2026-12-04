@@ -1,0 +1,64 @@
+OJ SAMUEL — ADMIN & SUPABASE SETUP
+
+IMPORTANT
+The website frontend and admin interface are included. Live database features require your own Supabase project and setup below. The ZIP does not contain your private credentials. Never share or paste a service_role key into website files.
+
+1. Upload every file and folder from this ZIP to the ROOT of your GitHub repository. Keep file names and folders unchanged. Commit the upload.
+2. Create/open a Supabase project. In Project Settings → API, copy the Project URL and public anon/publishable key.
+3. Open config.js in GitHub and replace only the two placeholder values with your own Project URL and public anon/publishable key. Save/commit. Never use the service_role/secret key.
+4. In Supabase → SQL Editor, open supabase-setup.sql from this ZIP, copy all its contents and run it. This creates the media and sponsor tables, access policies and public site-media storage bucket.
+5. Open your website's login.html and register your own account. Confirm your email if Supabase requires it.
+6. In Supabase → Authentication → Users, copy the UUID belonging to your account. In SQL Editor, run: insert into public.admin_users(user_id,role) values ('YOUR-USER-UUID','super_admin'); Replace the placeholder with your exact UUID. Never promote an account you do not control.
+7. Open admin.html, sign in with that account. Upload media, then create sponsor campaigns and set campaign dates/placements.
+8. Public homepage sponsor sections display active campaigns only during their start/end dates. The live arena sponsor board uses the live_arena placement.
+
+MEDIA
+Supported formats: JPG, PNG, WEBP and GIF. Maximum file size: 5 MB. Uploads are stored in the public site-media bucket for public website display. Only authorized admins can upload, update or delete through the configured policies.
+
+ADMIN SECURITY
+Admin access is checked against admin_users and protected by Supabase Row Level Security. The public anon key is expected in frontend code; it is not a secret. The service_role key, database password, payment keys and other secrets must stay server-side. Use MFA for administrator accounts. Payment collection, prize payouts, referee adjudication, tournament bracket automation, rankings and full audit trails are not included as live workflows in this package; they need dedicated backend functions and tested schemas before real money or official results are handled.
+
+GITHUB PAGES
+Upload all files to the repository root, not inside an extra nested folder. Keep relative paths beginning ./ so project pages work. After commit, wait for GitHub Pages deployment, then open your site URL.
+
+
+MASTER PUBLIC WEBSITE CONTROL
+The Admin Command Centre includes a Public Content Manager. It controls published content for:
+Homepage features, Games, Tournaments, Live matches, Rankings, Players, Teams, News, and Hall of Fame.
+Create an item, select its section, add a title/description/image URL, set status to Published, and save.
+To change public content, choose Edit. To remove it from public display, choose Unpublish. Delete permanently removes it.
+The public pages read published records from public.site_content. Sponsor campaigns are managed separately and are shown only when Active and within their scheduled dates.
+All writes require an authenticated user listed in public.admin_users. RLS is the security boundary; never put a service-role key in config.js.
+IMPORTANT SCOPE: This CMS gives administrators control over public-facing content. It does not itself implement publisher-authorized game APIs, automatic tournament brackets, automated match verification, payment processing, prize payouts, or streaming. Those require separately secured integrations and workflows. Do not advertise those as operational until configured and tested.
+
+Sponsor placements displayed on public pages: homepage, live arena, tournament page and product-ad board. News-media, player-dashboard and championship-wall campaigns can be scheduled and managed but require a matching public placement slot to be added before they display.
+
+
+TOURNAMENT ENGINE — ADDITIONAL FEATURES
+The updated SQL adds:
+- Tournament creation (free or paid-entry label; payments are not processed)
+- Player registration tied to authenticated accounts
+- Admin approval/rejection of registrations
+- Single-elimination bracket fixture generation with byes
+- Round-robin fixture generation (all approved players play each other)
+- Match IDs and public match status
+- Player score submissions with private screenshot evidence uploads
+- Admin review of submitted evidence, score correction and official result approval
+- Single-elimination winner progression to the next bracket round
+- Audit records for fixture generation and match result decisions
+
+SETUP
+1. Use the new full ZIP and replace all files in the GitHub repository root.
+2. Run the FULL updated supabase-setup.sql in Supabase SQL Editor. It includes the existing CMS tables plus tournament engine tables, policies, functions and private match-evidence bucket.
+3. Ensure your own account is already inserted into admin_users as super_admin.
+4. Sign in to admin.html. Create a tournament, approve player registrations, then click Generate fixtures.
+5. Players sign in at login.html, register at tournaments.html, and after approval see assigned matches and upload score evidence.
+6. Admin reviews submissions in the Referee Desk. Approve official scores to progress single-elimination brackets.
+
+IMPORTANT LIMITS / HONEST STATUS
+- Single elimination and round robin are supported fixture formats. Round robin results are recorded, but automated round-robin standings/tiebreakers still require an agreed points and tie-break policy.
+- Single-elimination bye progression is handled. For unusual bracket sizes, always test fixtures before opening a high-stakes event.
+- A submitted screenshot is evidence, not proof that cannot be forged. Admin/referee must inspect the original context and may request a replay or additional evidence.
+- Paid entry is a display setting only. No money is collected; do not accept entry fees through this build until a compliant payment provider, server-side verification, refunds, chargeback handling, fraud checks and legal review are implemented.
+- Prize payouts, automated game publisher APIs, automatic game score capture, livestream hosting, anti-cheat, age/identity verification and 24/7 moderation are not included.
+- GitHub Pages is static hosting. Supabase provides authentication, database and storage. For stronger operational security, add Edge Functions, MFA enforcement, backups, monitoring, rate limiting and independent security review before large public launch.
