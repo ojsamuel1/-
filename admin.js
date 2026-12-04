@@ -66,7 +66,7 @@ async function reviewRegistration(id,state,tournamentId){
  status('tournament-admin-status',`Registration ${state}.`,'ok');await loadTournaments();
 }
 async function setTournamentStatus(id,state){
- const {error}=await sb.from('tournaments').update({status:state,updated_at:new Date().toISOString()}).eq('id',id);
+ const {error}=await sb.from('tournaments').update({status:state}).eq('id',id);
  if(error)return status('tournament-admin-status',error.message,'error');await loadTournaments();
 }
 async function generateFixtures(id){

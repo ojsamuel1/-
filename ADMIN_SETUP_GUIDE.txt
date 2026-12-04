@@ -1,0 +1,130 @@
+OJ SAMUEL — SUPABASE INSTALLATION GUIDE
+========================================
+
+READ THIS FIRST
+---------------
+This guide is for the existing OJ SAMUEL website and the Supabase project you already created.
+It does not ask you to edit website code.
+
+IMPORTANT SECURITY RULES
+------------------------
+1. Never share your database password.
+2. Never paste a service-role key or secret key into GitHub, config.js, this chat, or a browser.
+3. The website must use only the public publishable/anon key in config.js.
+4. Do not make admin_users publicly insertable or editable.
+5. The first administrator is created from the Supabase SQL Editor by the project owner.
+
+PART A — INSTALL THE DATABASE
+-----------------------------
+On your Android phone:
+
+1. Open Chrome and go to https://supabase.com/dashboard
+2. Sign in and open your existing OJ SAMUEL project.
+3. In the left menu, tap SQL Editor.
+4. Tap New query.
+5. Open the supplied file named supabase-setup.sql from the replacement ZIP. If your phone cannot open a ZIP directly, download/extract the ZIP with your file manager, then open supabase-setup.sql in a text viewer/editor.
+6. Copy the ENTIRE contents of supabase-setup.sql.
+7. Return to the Supabase SQL Editor and paste all the SQL into the query area.
+8. Tap Run.
+9. Wait for the result. A successful run should finish without an SQL error. If an error appears, STOP and copy the exact error text for support; do not continue to admin setup.
+
+The installation script creates the tables, indexes, constraints, triggers, functions, grants, RLS policies and storage buckets used by the current website. It does not create an administrator automatically.
+
+WARNING FOR AN EXISTING DATABASE:
+The SQL is designed for a new/empty project. Although it is repeatable for the schema it owns, do not run it over existing production tournament data or manually created policies without first taking a backup and reviewing the impact.
+
+PART B — CREATE YOUR FIRST ADMINISTRATOR SAFELY
+-----------------------------------------------
+1. In Supabase, open Authentication → Users.
+2. Create a user account for yourself, or sign up through the OJ SAMUEL website and complete email confirmation.
+3. Find your account in Authentication → Users.
+4. Copy the account's exact UUID (User ID). Do not use the email address.
+5. Return to SQL Editor and tap New query.
+6. Paste the statement below, replacing ONLY `PASTE_AUTH_USER_UUID_HERE` with the UUID you copied:
+
+   insert into public.admin_users (user_id, role)
+   values ('PASTE_AUTH_USER_UUID_HERE', 'super_admin')
+   on conflict (user_id) do update set role = 'super_admin';
+
+7. Tap Run. This must be done while signed into the Supabase project as its owner/project administrator.
+8. Sign out of the OJ SAMUEL website, then sign back in using that same Auth account.
+9. Open https://ojsamuel1.github.io/-/admin.html
+10. The admin dashboard should display “Admin verified.”
+
+Do not give this SQL statement to ordinary players. Do not add a public “make me admin” button. Ordinary users cannot create or change admin_users rows through the website.
+
+To add another administrator later, repeat the same process using the other person's confirmed Auth UUID and role 'admin'. Only grant access to people you trust.
+
+PART C — CHECK STORAGE BUCKETS
+------------------------------
+1. In Supabase, open Storage.
+2. Confirm there are two buckets:
+   - match-evidence — PRIVATE (not public)
+   - site-media — PUBLIC
+3. Do not change match-evidence to public. Admin evidence review uses temporary signed URLs.
+4. The site-media bucket is public-read so public website pages can display approved image URLs. Upload and modification are restricted to administrators/content managers as defined by the SQL.
+
+PART D — TEST WITH SEPARATE ACCOUNTS
+------------------------------------
+Use at least two separate test accounts: one administrator and one ordinary player.
+
+Player checks:
+- Sign up/sign in.
+- View open tournaments.
+- Register for an open tournament.
+- Confirm the registration begins as pending.
+- Confirm the player cannot approve registrations or access admin.html controls.
+- After an admin approves the registration and fixtures are generated, confirm the player sees only their assigned matches.
+- Submit a score and JPG/PNG/WEBP evidence.
+- Confirm a second pending submission for the same match is blocked.
+- After rejection, confirm a new submission can be made.
+
+Administrator checks:
+- Sign in at admin.html.
+- Create a CMS item and publish it.
+- Upload a site-media image.
+- Create and activate a sponsor campaign.
+- Create a tournament, approve registrations and generate fixtures.
+- Review evidence and approve or reject a result.
+- Confirm the audit log receives the admin action.
+
+Unauthorised checks:
+- A normal player must not be able to read admin-only CMS drafts, all registrations, other players' evidence, audit logs or admin_users membership.
+- A player must not be able to call fixture generation or the admin review RPCs successfully.
+- A player must not be able to upload evidence for another player's match.
+
+PART E — WHAT THIS VERSION DOES NOT DO
+--------------------------------------
+- Paid entry fees are display-only; there is no payment collection.
+- There are no prize payouts or refunds.
+- Only single elimination and round robin are implemented in the current UI.
+- Team tournaments, double elimination, group stages, Swiss, playoffs and global rankings are not complete.
+- Screenshot evidence is stored privately, but the platform does not automatically prove that a screenshot is genuine.
+- There is no publisher API, anti-cheat integration, livestream hosting or automated game result feed.
+- The admin and super_admin roles currently have the same application permissions; a fine-grained role permission matrix is future work.
+
+TROUBLESHOOTING
+---------------
+If SQL Editor reports an error:
+- Do not guess or delete random SQL.
+- Copy the complete error message and the line number.
+- Share the error text (not your database password or secret keys) so the SQL can be corrected.
+
+If admin.html says the account is not authorized:
+- Confirm you used the exact Auth UUID.
+- Confirm the admin_users row exists and role is super_admin or admin.
+- Sign out and sign back in to refresh the session.
+
+If the public site shows no tournaments:
+- A tournament must have status registration_open.
+- Confirm the database SQL completed.
+- Confirm config.js contains the correct project URL and public key.
+
+If evidence upload fails:
+- Confirm match-evidence exists and is PRIVATE.
+- Confirm the player is approved for the match and the match status is scheduled or disputed.
+- Confirm the screenshot is JPG, PNG or WEBP and no larger than 10 MB.
+
+LIVE TESTING NOTICE
+-------------------
+A static code review cannot prove that SQL has executed successfully in Supabase. After you run the SQL, report the exact success/error message. The live project must then be tested with separate player/admin accounts before production use.
