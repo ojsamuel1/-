@@ -9,3 +9,5 @@
 
 /* OJ SAMUEL tournament operations */
 .tournament-admin-row{display:block;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.1)}.tournament-admin-row small{display:block;color:#9aa7bd;margin:6px 0}.registration-list{padding:10px 0}.registration-line{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}.review-card{margin:12px 0}.review-card a{color:#8bb8ff}.admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.admin-actions button:disabled{opacity:.4;pointer-events:none}@media(max-width:640px){.registration-line{align-items:flex-start;flex-direction:column}}
+
+.card-link{display:block;color:inherit;text-decoration:none;cursor:pointer}.card-link:hover{transform:translateY(-2px)}.card-link .tag{margin-top:8px}
