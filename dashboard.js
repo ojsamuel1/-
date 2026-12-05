@@ -129,16 +129,16 @@ async function loadRegistrations(){
 }
 async function loadMatches(regs){
  const host=$('my-matches');
- if(!regs.length){host.innerHTML=listEmpty('Your assigned fixtures will appear here after tournament approval and fixture generation.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';return}
+ if(!regs.length){host.innerHTML=listEmpty('Your assigned fixtures will appear here after tournament approval and fixture generation.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';$('stat-winrate').textContent='0%';return}
  const approved=regs.filter(r=>r.status==='approved');const ids=approved.map(r=>r.id);
- if(!ids.length){host.innerHTML=listEmpty('Your registrations are awaiting approval. Matches appear after approval and fixture generation.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';return}
+ if(!ids.length){host.innerHTML=listEmpty('Your registrations are awaiting approval. Matches appear after approval and fixture generation.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';$('stat-winrate').textContent='0%';return}
  const [a,b]=await Promise.all([
   sb.from('tournament_matches').select('*').in('player1_registration_id',ids),
   sb.from('tournament_matches').select('*').in('player2_registration_id',ids)
  ]);
  if(a.error||b.error){host.innerHTML=listEmpty('Match records could not be loaded: '+(a.error?.message||b.error?.message));return}
  const matches=[...(a.data||[]),...(b.data||[])].filter((m,i,arr)=>arr.findIndex(x=>x.id===m.id)===i).sort((x,y)=>new Date(x.created_at)-new Date(y.created_at)||x.round_number-y.round_number||x.match_number-y.match_number);
- if(!matches.length){host.innerHTML=listEmpty('Your fixtures have not been generated yet. Once the administrator creates the bracket, your matches will appear here.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';return}
+ if(!matches.length){host.innerHTML=listEmpty('Your fixtures have not been generated yet. Once the administrator creates the bracket, your matches will appear here.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';$('stat-winrate').textContent='0%';return}
  const matchIds=matches.flatMap(m=>[m.player1_registration_id,m.player2_registration_id]).filter(Boolean);
  const tournamentIds=[...new Set(matches.map(m=>m.tournament_id))];
  const [{data:players,error:playersError},{data:tournaments,error:tournamentsError}]=await Promise.all([
@@ -152,7 +152,8 @@ async function loadMatches(regs){
  const completed=matches.filter(m=>m.status==='completed');
  const wins=completed.filter(m=>m.winner_registration_id&&ids.includes(m.winner_registration_id)).length;
  const losses=completed.filter(m=>m.winner_registration_id&&!ids.includes(m.winner_registration_id)).length;
- $('stat-matches').textContent=String(completed.length);$('stat-wins').textContent=String(wins);$('stat-losses').textContent=String(losses);
+ const winRate=completed.length?Math.round((wins/completed.length)*100):0;
+ $('stat-matches').textContent=String(completed.length);$('stat-wins').textContent=String(wins);$('stat-losses').textContent=String(losses);$('stat-winrate').textContent=winRate+'%';
  let html='';
  for(let i=0;i<matches.length;i++){
   const m=matches[i],ownId=ids.includes(m.player1_registration_id)?m.player1_registration_id:m.player2_registration_id;
