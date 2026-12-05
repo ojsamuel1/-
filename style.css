@@ -130,3 +130,6 @@
 .team-dashboard-actions .btn,.team-dashboard-card>.btn{white-space:nowrap}
 .team-discover-block,.team-requests-block{margin-top:18px}
 @media(max-width:760px){.team-dashboard-grid{grid-template-columns:1fr}.team-dashboard-card{align-items:flex-start;flex-direction:column}.team-dashboard-actions{justify-content:flex-start}}
+
+/* Stage 4 automatic scheduling */
+.match-kickoff{display:grid;gap:4px;padding:13px 15px;margin:12px 0;border:1px solid #8a713b;border-radius:11px;background:linear-gradient(120deg,#1b2431,#111a27)}.match-kickoff b{font-size:10px;letter-spacing:1.3px;text-transform:uppercase;color:#e8c66d}.match-kickoff strong{font-size:16px;color:#fff}.match-kickoff small{font-size:11px;color:var(--muted)}.match-kickoff.pending{border-color:var(--line);background:#0b111b}

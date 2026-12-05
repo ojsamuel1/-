@@ -94,21 +94,18 @@ async function loadAvailableTournaments(){
   const existingStatus=registrationByTournament[t.id];
   const registrationControl=existingStatus
    ? `<p class="notice">You already have a registration for this tournament: <b>${esc(existingStatus.replaceAll('_',' '))}</b>. Contact support if you need help changing it.</p>`
-   : `<form class="dashboard-register-form" data-tournament="${esc(t.id)}"><label>In-game username<input name="game_username" maxlength="100" required placeholder="Your exact in-game name"></label><label>In-game UID / Player ID<input name="game_player_id" maxlength="100" required placeholder="Your game UID"></label><label>Game region<input name="game_region" maxlength="80" required placeholder="e.g. Africa, Europe, Middle East"></label><label>Preferred role (optional)<input name="preferred_role" maxlength="80" placeholder="e.g. Support, Sniper, Entry Fragger"></label><button class="btn primary" type="submit">Register for this tournament</button><small class="tiny muted form-status" aria-live="polite"></small></form>`;
+   : `<form class="dashboard-register-form" data-tournament="${esc(t.id)}"><label>In-game player ID<input name="game_player_id" maxlength="100" required placeholder="Enter your game ID"></label><button class="btn primary" type="submit">Register for this tournament</button><small class="tiny muted form-status" aria-live="polite"></small></form>`;
   return `<article class="tournament-player-card">${t.image_url?`<img class="tournament-player-image" src="${esc(t.image_url)}" alt="${esc(t.title)}">`:''}<div class="tournament-player-body"><span class="tag green">REGISTRATION OPEN</span><h4>${esc(t.title)}</h4><p class="muted">${esc(t.game)} · ${esc(String(t.format||'').replaceAll('_',' '))}</p><div class="tournament-facts"><span>${esc(fee)}</span><span>Capacity: ${Number(t.max_players)||'—'} players</span><span>Starts: ${esc(dateLabel(t.starts_at))}</span><span>${esc(deadline)}</span></div>${t.prize_description?`<p><b>Prize:</b> ${esc(t.prize_description)}</p>`:''}${t.rules?`<details class="tournament-rules"><summary>View competition rules</summary><p>${esc(t.rules)}</p></details>`:''}${registrationControl}</div></article>`;
  }).join('');
  host.querySelectorAll('.dashboard-register-form').forEach(form=>form.addEventListener('submit',registerFromDashboard));
 }
 async function registerFromDashboard(e){
  e.preventDefault();const form=e.currentTarget;const button=form.querySelector('button');const status=form.querySelector('.form-status');
- const gameUsername=form.elements.game_username.value.trim();
  const gameId=form.elements.game_player_id.value.trim();
- const gameRegion=form.elements.game_region.value.trim();
- const preferredRole=form.elements.preferred_role.value.trim();
  const playerName=profile?.display_name?.trim()||user.user_metadata?.display_name||user.email?.split('@')[0]||'OJ SAMUEL Player';
- if(!gameUsername||!gameId||!gameRegion){status.textContent='Enter your in-game username, UID and region.';return;}
+ if(!gameId){status.textContent='Enter your in-game ID.';return;}
  button.disabled=true;status.textContent='Submitting registration…';
- const {error}=await sb.from('tournament_registrations').insert({tournament_id:form.dataset.tournament,user_id:user.id,player_name:playerName,game_username:gameUsername,game_player_id:gameId,game_region:gameRegion,preferred_role:preferredRole||null,status:'pending'});
+ const {error}=await sb.from('tournament_registrations').insert({tournament_id:form.dataset.tournament,user_id:user.id,player_name:playerName,game_player_id:gameId,status:'pending'});
  if(error){status.textContent=error.message;button.disabled=false;return;}
  status.textContent='Registration submitted. It is pending administrator review.';form.reset();
  await Promise.all([loadRegistrations(),loadAvailableTournaments()]);
@@ -263,7 +260,8 @@ async function loadMatches(regs){
    </form>`;
   }
   const scoreLine=m.status==='completed'?`<p class="muted">Official score: ${m.score1??'—'} – ${m.score2??'—'}</p>`:'';
-  html+=`<article class="match-player-card"><div class="match-card-top"><div><span class="tag ${statusClass}">${esc(m.status.replaceAll('_',' '))}</span><p class="eyebrow">${esc(t.title||'Tournament')}</p><h3>Round ${m.round_number} · Match ${m.match_number}</h3></div><span class="match-game-label">${esc(t.game||'Competition match')}</span></div>
+  const kickoff=m.scheduled_at?`<div class="match-kickoff"><b>Scheduled kick-off</b><strong>${esc(new Date(m.scheduled_at).toLocaleString('en-NG',{timeZone:'Africa/Lagos',dateStyle:'full',timeStyle:'short'}))}</strong><small>Nigeria time · Africa/Lagos</small></div>`:`<div class="match-kickoff pending"><b>Kick-off time pending</b><small>The administrator has not published a match time yet.</small></div>`;
+  html+=`<article class="match-player-card"><div class="match-card-top"><div><span class="tag ${statusClass}">${esc(m.status.replaceAll('_',' '))}</span><p class="eyebrow">${esc(t.title||'Tournament')}</p><h3>Round ${m.round_number} · Match ${m.match_number}</h3></div><span class="match-game-label">${esc(t.game||'Competition match')}</span></div>${kickoff}
    <div class="match-versus"><div><small>YOU</small><b>${esc(own.player_name||profile?.display_name||'Your player')}</b><span>${esc(own.game_player_id||'')}</span></div><strong>VS</strong><div><small>OPPONENT</small><b>${esc(opponent.player_name||'Opponent pending')}</b><span>${esc(opponent.game_player_id||'')}</span></div></div>
    ${scoreLine}${result}${form}</article>`;
  }

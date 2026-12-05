@@ -23,7 +23,7 @@ async function deleteContent(id){if(!confirm('Permanently delete this public con
 document.addEventListener('DOMContentLoaded',()=>{init();$('content-form')?.addEventListener('submit',saveContent);$('content-cancel')?.addEventListener('click',()=>{$('content-form').reset();$('content-id').value='';$('content-save').textContent='Save content'});$('content-filter')?.addEventListener('change',loadContent)});
 async function createTournament(e){
  e.preventDefault();const user=(await sb.auth.getUser()).data.user;
- const selectedMode=$('t-game-mode')?.value||'';const lowerGame=$('t-game').value.trim().toLowerCase();const defaultTeamSize=selectedMode.includes('Free Fire')||selectedMode.includes('Battle Royale')?4:selectedMode.includes('COD Mobile Multiplayer')?5:null;const row={title:$('t-name').value.trim(),game:$('t-game').value.trim(),...(defaultTeamSize?{game_mode:selectedMode,team_size:defaultTeamSize}:{}),format:$('t-format').value,max_players:Number($('t-capacity').value),registration_deadline:$('t-deadline').value?new Date($('t-deadline').value).toISOString():null,starts_at:$('t-start').value?new Date($('t-start').value).toISOString():null,entry_type:$('t-entry').value,entry_fee:Number($('t-fee').value)||0,prize_description:$('t-prize').value.trim()||null,image_url:(assets.find(a=>a.id===$('t-image-asset')?.value)?.image_url)||null,rules:$('t-rules').value.trim()||null,status:'registration_open',created_by:user.id};
+ const selectedMode=$('t-game-mode')?.value||'';const lowerGame=$('t-game').value.trim().toLowerCase();const defaultTeamSize=selectedMode.includes('Free Fire')||selectedMode.includes('Battle Royale')?4:selectedMode.includes('COD Mobile Multiplayer')?5:null;const row={title:$('t-name').value.trim(),game:$('t-game').value.trim(),...(defaultTeamSize?{game_mode:selectedMode,team_size:defaultTeamSize}:{}),format:$('t-format').value,max_players:Number($('t-capacity').value),registration_deadline:$('t-deadline').value?new Date($('t-deadline').value).toISOString():null,starts_at:$('t-start').value?new Date($('t-start').value).toISOString():null,entry_type:$('t-entry').value,entry_fee:Number($('t-fee').value)||0,prize_description:$('t-prize').value.trim()||null,image_url:(assets.find(a=>a.id===$('t-image-asset')?.value)?.image_url)||null,rules:$('t-rules').value.trim()||null,status:'registration_open',match_duration_minutes:Number($('t-match-duration')?.value||30),break_between_matches_minutes:Number($('t-match-break')?.value||10),daily_start_time:$('t-daily-start')?.value||'09:00',daily_end_time:$('t-daily-end')?.value||'21:00',max_concurrent_matches:Number($('t-max-concurrent')?.value||4),timezone:'Africa/Lagos',created_by:user.id};
  if(row.entry_type==='paid'&&row.entry_fee<=0)return status('tournament-admin-status','Enter a valid display fee or choose Free. Payments are not collected by this version.','error');
  const {error}=await sb.from('tournaments').insert(row);if(error)return status('tournament-admin-status',error.message,'error');
  $('tournament-form').reset();$('t-capacity').value=16;$('t-fee').value=0;status('tournament-admin-status','Tournament created. Players can now register.','ok');await loadTournaments();
@@ -43,12 +43,14 @@ async function loadTournaments(){
   out+=`<div class="table-row tournament-admin-row"><div><b>${esc(t.title)}</b><small>${esc(t.game)} · ${esc(t.format)} · ${esc(t.status)} · ${approved}/${t.max_players} approved</small><p>${esc(t.prize_description||'No prize details')}</p></div><div class="admin-actions">
   <button class="btn" data-regs="${t.id}">Registrations (${(regs||[]).length})</button>
   <button class="btn" data-gen="${t.id}" ${matches?.length?'disabled':''}>Generate fixtures</button>
+  ${matches?.length?`<button class="btn primary" data-schedule="${t.id}">Generate match dates & times</button>`:''}
   ${isSquadGame(t.game)?`<button class="btn" data-generate-squads="${t.id}">Generate tournament squads</button>`:''}
   <button class="btn" data-tstatus="${t.id}" data-state="${t.status}">${t.status==='registration_open'?'Close registration':'Open registration'}</button>
-  </div><div class="registration-list" id="regs-${t.id}"></div><small>${(matches||[]).length} matches generated</small></div>`;
+  </div><div class="registration-list" id="regs-${t.id}"></div><small>${(matches||[]).length} matches generated · ${Number(t.match_duration_minutes)||30} min per match · ${Number(t.break_between_matches_minutes)||0} min break · ${esc(t.timezone||'Africa/Lagos')}</small></div>`;
  }
  host.innerHTML=out;
  host.querySelectorAll('[data-gen]').forEach(b=>b.onclick=()=>generateFixtures(b.dataset.gen));
+ host.querySelectorAll('[data-schedule]').forEach(b=>b.onclick=()=>scheduleMatches(b.dataset.schedule));
  host.querySelectorAll('[data-generate-squads]').forEach(b=>b.onclick=()=>generateTournamentSquads(b.dataset.generateSquads));
  host.querySelectorAll('[data-tstatus]').forEach(b=>b.onclick=()=>setTournamentStatus(b.dataset.tstatus,b.dataset.state==='registration_open'?'registration_closed':'registration_open'));
  host.querySelectorAll('[data-regs]').forEach(b=>b.onclick=()=>toggleRegistrations(b.dataset.regs,ts.find(t=>t.id===b.dataset.regs)));
@@ -76,6 +78,15 @@ async function generateFixtures(id){
  const {data,error}=await sb.rpc('generate_tournament_fixtures',{p_tournament_id:id});
  if(error)return status('tournament-admin-status',error.message,'error');
  status('tournament-admin-status',`${data} match slots generated successfully.`,'ok');await loadTournaments();await loadMatchReviews();
+}
+
+async function scheduleMatches(id){
+ if(!confirm('Generate dates and kick-off times for all eligible matches using this tournament’s duration, breaks and Nigeria-time window?'))return;
+ status('tournament-admin-status','Generating match dates and kick-off times…');
+ const {data,error}=await sb.rpc('schedule_tournament_matches',{p_tournament_id:id});
+ if(error)return status('tournament-admin-status',error.message,'error');
+ status('tournament-admin-status',`${data.scheduled_matches} matches scheduled. ${data.unscheduled_matches} matches still need scheduling. Times use ${data.timezone||'Africa/Lagos'}.`,'ok');
+ await loadTournaments();
 }
 
 function isSquadGame(game){const g=String(game||'').toLowerCase();return g.includes('free fire')||g.includes('call of duty')||g.includes('cod mobile')||g.includes('codm')}
