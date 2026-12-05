@@ -17,6 +17,7 @@ async function init(){
  await loadProfile();
  await Promise.all([loadAvailableTournaments(),loadRegistrations()]);
  $('profile-form').addEventListener('submit',saveProfile);
+ $('refresh-matches')?.addEventListener('click',()=>loadRegistrations());
  $('signout-btn').addEventListener('click',async()=>{await sb.auth.signOut();location.href='login.html'});
  $('password-reset').addEventListener('click',async()=>{const {error}=await sb.auth.resetPasswordForEmail(user.email,{redirectTo:location.origin+location.pathname});msg(error?error.message:'Password reset email requested. Check your inbox.');});
 }
@@ -127,21 +128,95 @@ async function loadRegistrations(){
  await loadMatches(regs||[]);
 }
 async function loadMatches(regs){
- if(!regs.length){$('my-matches').innerHTML=listEmpty('Your assigned fixtures will appear here after tournament approval and fixture generation.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';return}
+ const host=$('my-matches');
+ if(!regs.length){host.innerHTML=listEmpty('Your assigned fixtures will appear here after tournament approval and fixture generation.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';return}
  const approved=regs.filter(r=>r.status==='approved');const ids=approved.map(r=>r.id);
- if(!ids.length){$('my-matches').innerHTML=listEmpty('Your registrations are awaiting approval. Matches appear after approval and fixture generation.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';return}
+ if(!ids.length){host.innerHTML=listEmpty('Your registrations are awaiting approval. Matches appear after approval and fixture generation.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';return}
  const [a,b]=await Promise.all([
- sb.from('tournament_matches').select('*').in('player1_registration_id',ids),
- sb.from('tournament_matches').select('*').in('player2_registration_id',ids)
+  sb.from('tournament_matches').select('*').in('player1_registration_id',ids),
+  sb.from('tournament_matches').select('*').in('player2_registration_id',ids)
  ]);
- if(a.error||b.error){$('my-matches').innerHTML=listEmpty('Match records are not available right now.');return}
- const matches=[...(a.data||[]),...(b.data||[])].filter((m,i,arr)=>arr.findIndex(x=>x.id===m.id)===i);
+ if(a.error||b.error){host.innerHTML=listEmpty('Match records could not be loaded: '+(a.error?.message||b.error?.message));return}
+ const matches=[...(a.data||[]),...(b.data||[])].filter((m,i,arr)=>arr.findIndex(x=>x.id===m.id)===i).sort((x,y)=>new Date(x.created_at)-new Date(y.created_at)||x.round_number-y.round_number||x.match_number-y.match_number);
+ if(!matches.length){host.innerHTML=listEmpty('Your fixtures have not been generated yet. Once the administrator creates the bracket, your matches will appear here.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';return}
+ const matchIds=matches.flatMap(m=>[m.player1_registration_id,m.player2_registration_id]).filter(Boolean);
+ const tournamentIds=[...new Set(matches.map(m=>m.tournament_id))];
+ const [{data:players,error:playersError},{data:tournaments,error:tournamentsError}]=await Promise.all([
+  sb.from('tournament_registrations').select('id,player_name,game_player_id,status').in('id',matchIds),
+  sb.from('tournaments').select('id,title,game,format').in('id',tournamentIds)
+ ]);
+ if(playersError){host.innerHTML=listEmpty('Opponent details could not be loaded. Please refresh or contact support: '+playersError.message);return}
+ const playerById=Object.fromEntries((players||[]).map(r=>[r.id,r]));
+ const tournamentById=Object.fromEntries((tournaments||[]).map(t=>[t.id,t]));
+ const submissionResults=await Promise.all(matches.map(m=>sb.from('match_submissions').select('id,submitted_by,score_for,score_against,notes,status,rejection_reason,created_at').eq('match_id',m.id).order('created_at',{ascending:false}).limit(5)));
  const completed=matches.filter(m=>m.status==='completed');
  const wins=completed.filter(m=>m.winner_registration_id&&ids.includes(m.winner_registration_id)).length;
  const losses=completed.filter(m=>m.winner_registration_id&&!ids.includes(m.winner_registration_id)).length;
  $('stat-matches').textContent=String(completed.length);$('stat-wins').textContent=String(wins);$('stat-losses').textContent=String(losses);
- const html=matches.map(m=>{const t=regs.find(r=>r.id===m.player1_registration_id||r.id===m.player2_registration_id);return `<article class="player-list-item"><div><span class="tag ${m.status==='completed'?'green':''}">${esc(m.status)}</span><h3>Round ${m.round_number} · Match ${m.match_number}</h3><p class="muted">${esc(t?.player_name||'Your player')} · ${m.score1??'—'} : ${m.score2??'—'}</p></div><a class="text-link" href="tournaments.html">Match centre →</a></article>`}).join('');
- $('my-matches').innerHTML=html||listEmpty('Fixtures have not been generated yet.');
+ let html='';
+ for(let i=0;i<matches.length;i++){
+  const m=matches[i],ownId=ids.includes(m.player1_registration_id)?m.player1_registration_id:m.player2_registration_id;
+  const ownIsP1=ownId===m.player1_registration_id,opponentId=ownIsP1?m.player2_registration_id:m.player1_registration_id;
+  const own=playerById[ownId]||regs.find(r=>r.id===ownId)||{};const opponent=playerById[opponentId]||{};const t=tournamentById[m.tournament_id]||{};
+  const subs=submissionResults[i]?.data||[];const mySubs=subs.filter(x=>x.submitted_by===user.id);const latestMine=mySubs[0];
+  const pendingMine=mySubs.some(x=>x.status==='pending');
+  const statusClass=m.status==='completed'?'green':m.status==='disputed'?'red':'';
+  let result='';
+  if(m.status==='completed'){
+   const mine=ownIsP1?m.score1:m.score2,opp=ownIsP1?m.score2:m.score1;
+   const outcome=m.winner_registration_id===ownId?'VICTORY':m.winner_registration_id===opponentId?'DEFEAT':'DRAW';
+   result=`<div class="match-result"><b>${outcome}</b><strong>${mine??'—'} – ${opp??'—'}</strong><span>Official result</span></div>`;
+  }else if(pendingMine){result='<p class="notice">Your result report is awaiting referee review. You cannot submit another result while it is pending.</p>';}
+  else if(m.status==='awaiting_review'){
+   result='<p class="notice">A result has been submitted for this match. It is awaiting referee review.</p>';
+  }else if(latestMine?.status==='rejected'){
+   result=`<p class="notice match-rejection"><b>Previous report rejected:</b> ${esc(latestMine.rejection_reason||'Please check the match details and submit the correct result again.')}</p>`;
+  }
+  let form='';
+  if(['scheduled','disputed'].includes(m.status)&&!pendingMine){
+   form=`<form class="match-submit-form" data-match="${esc(m.id)}" data-format="${esc(t.format||'single_elimination')}">
+    <div class="match-form-heading"><b>Submit match result</b><span class="tiny muted">Enter the score from your perspective</span></div>
+    <div class="match-score-fields"><label>Your score<input name="score_for" type="number" min="0" max="999" step="1" required inputmode="numeric"></label><label>Opponent score<input name="score_against" type="number" min="0" max="999" step="1" required inputmode="numeric"></label></div>
+    <label>Match evidence (optional, up to 3 images)<input name="evidence" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+    <small class="tiny muted">JPG, PNG or WebP · maximum 10 MB per image. Upload clear score/result screenshots.</small>
+    <label>Notes (optional)<textarea name="notes" rows="2" maxlength="1000" placeholder="Add any useful match details"></textarea></label>
+    <button class="btn primary" type="submit">Submit result for review</button><span class="tiny muted form-status" aria-live="polite"></span>
+   </form>`;
+  }
+  const scoreLine=m.status==='completed'?`<p class="muted">Official score: ${m.score1??'—'} – ${m.score2??'—'}</p>`:'';
+  html+=`<article class="match-player-card"><div class="match-card-top"><div><span class="tag ${statusClass}">${esc(m.status.replaceAll('_',' '))}</span><p class="eyebrow">${esc(t.title||'Tournament')}</p><h3>Round ${m.round_number} · Match ${m.match_number}</h3></div><span class="match-game-label">${esc(t.game||'Competition match')}</span></div>
+   <div class="match-versus"><div><small>YOU</small><b>${esc(own.player_name||profile?.display_name||'Your player')}</b><span>${esc(own.game_player_id||'')}</span></div><strong>VS</strong><div><small>OPPONENT</small><b>${esc(opponent.player_name||'Opponent pending')}</b><span>${esc(opponent.game_player_id||'')}</span></div></div>
+   ${scoreLine}${result}${form}</article>`;
+ }
+ host.innerHTML=html;
+ host.querySelectorAll('.match-submit-form').forEach(form=>form.addEventListener('submit',submitMatchResult));
+}
+async function submitMatchResult(e){
+ e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),status=form.querySelector('.form-status');
+ const scoreFor=Number(form.elements.score_for.value),scoreAgainst=Number(form.elements.score_against.value),notes=form.elements.notes.value.trim();
+ const files=[...(form.elements.evidence.files||[])];
+ if(!Number.isInteger(scoreFor)||!Number.isInteger(scoreAgainst)||scoreFor<0||scoreAgainst<0||scoreFor>999||scoreAgainst>999){status.textContent='Enter whole-number scores from 0 to 999.';return;}
+ if(form.dataset.format==='single_elimination'&&scoreFor===scoreAgainst){status.textContent='Elimination matches cannot end in a draw.';return;}
+ if(files.length>3){status.textContent='Choose no more than 3 evidence images.';return;}
+ for(const file of files){if(file.size>10*1024*1024){status.textContent='Each image must be 10 MB or smaller.';return;}if(!['image/jpeg','image/png','image/webp'].includes(file.type)){status.textContent='Evidence must be JPG, PNG or WebP.';return;}}
+ button.disabled=true;status.textContent='Uploading evidence and submitting your result…';
+ const matchId=form.dataset.match,uploaded=[];
+ for(const file of files){
+  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-90)||'evidence';
+  const path=`${user.id}/${matchId}/${Date.now()}-${Math.random().toString(36).slice(2,8)}-${safeName}`;
+  const up=await sb.storage.from('match-evidence').upload(path,file,{upsert:false,contentType:file.type});
+  if(up.error){if(uploaded.length)await sb.storage.from('match-evidence').remove(uploaded.map(x=>x.path));status.textContent='Evidence upload failed: '+up.error.message;button.disabled=false;return;}
+  uploaded.push({path,file});
+ }
+ const {data:submission,error}=await sb.from('match_submissions').insert({match_id:matchId,submitted_by:user.id,score_for:scoreFor,score_against:scoreAgainst,notes:notes||null,status:'pending'}).select('id').single();
+ if(error){if(uploaded.length)await sb.storage.from('match-evidence').remove(uploaded.map(x=>x.path));status.textContent='Result could not be submitted: '+error.message;button.disabled=false;return;}
+ if(uploaded.length){
+  const rows=uploaded.map(x=>({submission_id:submission.id,storage_path:x.path,file_name:x.file.name,mime_type:x.file.type}));
+  const {error:evidenceError}=await sb.from('match_evidence').insert(rows);
+  if(evidenceError){status.textContent='Your result was submitted, but evidence records could not be attached. Contact support and quote match '+matchId+'.';await loadRegistrations();return;}
+ }
+ status.textContent='Result submitted successfully. The referee team will review it.';
+ await loadRegistrations();
 }
 document.addEventListener('DOMContentLoaded',init);
 })();
