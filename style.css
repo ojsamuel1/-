@@ -93,3 +93,17 @@
 .match-history-score strong{font:700 23px 'Space Grotesk';color:#e8c66d}
 .match-history-score small{font-size:10px;color:var(--muted);letter-spacing:.7px}
 @media(max-width:560px){.match-history-item{padding:12px}.match-history-main{align-items:flex-start}.match-history-score strong{font-size:19px}}
+
+/* Tournament progress tracker */
+.tournament-progress-wrap{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.tournament-progress-title{margin-bottom:12px}
+.tournament-progress-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.tournament-progress-card{border:1px solid var(--line);border-radius:14px;padding:15px;background:linear-gradient(135deg,#101b2c,#0b111d)}
+.tournament-progress-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.tournament-progress-card h4{font:700 16px 'Space Grotesk';margin:9px 0 4px}
+.tournament-progress-card p{font-size:12px;margin:4px 0}
+.progress-count{font:700 19px 'Space Grotesk';color:#e8c66d;white-space:nowrap}
+.progress-track{height:8px;border-radius:20px;background:#263247;overflow:hidden;margin:16px 0 8px}
+.progress-track span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#c49a3a,#f1d78b);transition:width .25s ease}
+.progress-meta{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted)}
+.progress-meta b{color:var(--text);white-space:nowrap}

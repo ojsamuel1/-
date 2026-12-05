@@ -114,6 +114,26 @@ async function withdrawRegistration(id,button){
  if(error){alert('Could not withdraw registration: '+error.message);button.disabled=false;return;}
  await loadRegistrations();
 }
+function renderTournamentProgress(regs,tournaments,matches=[]){
+ const host=$('my-tournament-progress');if(!host)return;
+ if(!regs?.length){host.innerHTML=listEmpty('Register for a competition to start tracking your tournament progress.');return;}
+ const tById=Object.fromEntries((tournaments||[]).map(t=>[t.id,t]));
+ const grouped=new Map();
+ regs.forEach(r=>{if(!grouped.has(r.tournament_id))grouped.set(r.tournament_id,[]);grouped.get(r.tournament_id).push(r);});
+ host.innerHTML=[...grouped.entries()].map(([tid,entries])=>{
+  const t=tById[tid]||{};const approved=entries.some(r=>r.status==='approved');
+  const pending=entries.some(r=>r.status==='pending');const rejected=entries.some(r=>r.status==='rejected');
+  const tm=(matches||[]).filter(m=>m.tournament_id===tid);
+  const completed=tm.filter(m=>m.status==='completed').length;
+  const total=tm.length;const pct=total?Math.round(completed/total*100):0;
+  const maxRound=tm.length?Math.max(...tm.map(m=>Number(m.round_number)||0)):0;
+  let stage=!approved?(pending?'Awaiting registration approval':rejected?'Registration rejected':'Registration not approved'):!total?'Awaiting fixture generation':completed===total?'All assigned fixtures completed':`Round ${maxRound||1} · ${completed} of ${total} fixtures completed`;
+  const regLabel=approved?'Approved':pending?'Pending approval':rejected?'Rejected':String(entries[0].status||'Unknown').replaceAll('_',' ');
+  const start=t.starts_at?dateLabel(t.starts_at):'Not announced';
+  return `<article class="tournament-progress-card"><div class="tournament-progress-card-head"><div><span class="tag ${approved?'green':''}">${esc(regLabel)}</span><h4>${esc(t.title||'Tournament')}</h4><p class="muted">${esc(t.game||'Game not listed')} · Starts: ${esc(start)}</p></div><span class="progress-count">${completed}/${total}</span></div><div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div><div class="progress-meta"><span>${esc(stage)}</span><b>${total?pct+'%':'—'}</b></div></article>`;
+ }).join('');
+}
+
 async function loadRegistrations(){
  const {data:regs,error}=await sb.from('tournament_registrations').select('id,tournament_id,player_name,game_player_id,status,created_at').eq('user_id',user.id).order('created_at',{ascending:false});
  if(error){$('my-tournaments').innerHTML=listEmpty('Tournament records are temporarily unavailable: '+error.message);$('overview-registrations').innerHTML=listEmpty('Could not load competition overview.');return;}
@@ -124,12 +144,13 @@ async function loadRegistrations(){
  const empty=listEmpty('You have not registered for a tournament yet. Explore the available competitions above.');
  $('my-tournaments').innerHTML=cards||empty;$('overview-registrations').innerHTML=(regs||[]).length?cards.split('</article>').slice(0,3).join('</article>')+'</article>':empty;
  $('stat-tournaments').textContent=String(regs?.length||0);
+ renderTournamentProgress(regs||[],ts,[]);
  $('my-tournaments').querySelectorAll('.withdraw-registration').forEach(b=>b.addEventListener('click',()=>withdrawRegistration(b.dataset.registration,b)));
  await loadMatches(regs||[]);
 }
 async function loadMatches(regs){
  const host=$('my-matches');
- if(!regs.length){host.innerHTML=listEmpty('Your assigned fixtures will appear here after tournament approval and fixture generation.');$('my-match-history').innerHTML=listEmpty('No officially completed matches yet.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';$('stat-winrate').textContent='0%';return}
+ if(!regs.length){renderTournamentProgress(regs,[],[]);host.innerHTML=listEmpty('Your assigned fixtures will appear here after tournament approval and fixture generation.');$('my-match-history').innerHTML=listEmpty('No officially completed matches yet.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';$('stat-winrate').textContent='0%';return}
  const approved=regs.filter(r=>r.status==='approved');const ids=approved.map(r=>r.id);
  if(!ids.length){host.innerHTML=listEmpty('Your registrations are awaiting approval. Matches appear after approval and fixture generation.');$('my-match-history').innerHTML=listEmpty('No officially completed matches yet.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';$('stat-winrate').textContent='0%';return}
  const [a,b]=await Promise.all([
@@ -148,6 +169,7 @@ async function loadMatches(regs){
  if(playersError){host.innerHTML=listEmpty('Opponent details could not be loaded. Please refresh or contact support: '+playersError.message);return}
  const playerById=Object.fromEntries((players||[]).map(r=>[r.id,r]));
  const tournamentById=Object.fromEntries((tournaments||[]).map(t=>[t.id,t]));
+ renderTournamentProgress(regs,tournaments||[],matches);
  const history=(matches||[]).filter(m=>m.status==='completed');
  const historyHost=$('my-match-history');
  if(historyHost){
