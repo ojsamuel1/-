@@ -4,7 +4,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const cfg=window.OJ_SAMUEL_CONFIG;
 let sb,user,profile;
 function msg(s){$('dashboard-message').textContent=s}
-function header(){const el=$('site-header');if(el)el.innerHTML=`<div class="topbar"><div class="wrap nav"><a class="brand" href="index.html"><img src="./oj-samuel-mg-logo.png" alt="OJ SAMUEL"><span>OJ SAMUEL</span></a><nav class="navlinks"><a href="games.html">Games</a><a href="tournaments.html">Tournaments</a><a href="live.html">Live</a><a href="rankings.html">Rankings</a><a href="players.html">Players</a></nav><div class="navactions"><a class="btn ghost" href="index.html">Website</a><a class="btn primary" href="admin.html">Admin</a></div></div></div>`}
+function header(){const el=$('site-header');if(el)el.innerHTML=`<div class="topbar"><div class="wrap nav"><a class="brand" href="index.html"><img src="./oj-samuel-mg-logo.png" alt="OJ SAMUEL"><span>OJ SAMUEL</span></a><nav class="navlinks"><a href="games.html">Games</a><a href="tournaments.html">Tournaments</a><a href="live.html">Live</a><a href="rankings.html">Rankings</a><a href="players.html">Players</a></nav><div class="navactions"><a class="btn ghost" href="index.html">Website</a></div></div></div>`}
 function footer(){const el=$('site-footer');if(el)el.innerHTML=`<div class="wrap footer"><div><b>OJ SAMUEL MGC</b><p class="muted">Your skill. Your stage. Your legacy.</p><small>© ${new Date().getFullYear()} OJ SAMUEL</small></div><div class="footerlinks"><a href="rules.html">Rules</a><a href="support.html">Support</a><a href="privacy.html">Privacy</a></div></div>`}
 function listEmpty(t){return `<div class="empty">${esc(t)}</div>`}
 async function init(){
@@ -21,21 +21,23 @@ async function init(){
 }
 async function loadProfile(){
  const {data,error}=await sb.from('profiles').select('*').eq('user_id',user.id).maybeSingle();
- if(error){$('player-id').textContent='Unavailable';$('profile-message').textContent='Profile details could not be loaded. Confirm the profiles table and access policies.';return}
+ if(error){$('player-id').textContent='Unavailable';$('profile-message').textContent='Profile load error: '+error.message+' — run PLAYER-PROFILE-AND-AVATAR-FIX.sql in Supabase.';return}
  profile=data;
  $('player-id').textContent=data?.player_id||'Not assigned';
  const name=data?.display_name||user.user_metadata?.display_name||'OJ SAMUEL Player';
  $('player-name').textContent=name;$('profile-name').value=data?.display_name||'';
- $('profile-country').value=data?.country||'';$('profile-avatar').value=data?.avatar_url||'';
- if(data?.avatar_url){$('player-avatar').innerHTML=`<img src="${esc(data.avatar_url)}" alt="Player profile picture">`;}else $('player-avatar').textContent=(name.trim().slice(0,2)||'OJ').toUpperCase();
+ $('profile-country').value=data?.country||'';if(data?.avatar_url){$('player-avatar').innerHTML=`<img src="${esc(data.avatar_url)}" alt="Player profile picture">`;}else $('player-avatar').textContent=(name.trim().slice(0,2)||'OJ').toUpperCase();
 }
 async function saveProfile(e){
  e.preventDefault();const name=$('profile-name').value.trim(),country=$('profile-country').value.trim(),avatar=$('profile-avatar').value.trim();
  if(!name){$('profile-message').textContent='Enter your display name.';return}
- const payload={display_name:name,country:country||null,avatar_url:avatar||null};
- const {error}=await sb.from('profiles').update(payload).eq('user_id',user.id);
+ let avatarUrl=profile?.avatar_url||null;
+ const file=$('profile-avatar-file')?.files?.[0];
+ if(file){if(file.size>5*1024*1024){$('profile-message').textContent='Image must be 5 MB or smaller.';return;}if(!['image/jpeg','image/png','image/webp'].includes(file.type)){$('profile-message').textContent='Choose a JPG, PNG or WebP image.';return;}const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const path=`${user.id}/avatar-${Date.now()}.${ext}`;const up=await sb.storage.from('player-avatars').upload(path,file,{upsert:true,contentType:file.type});if(up.error){$('profile-message').textContent='Image upload failed: '+up.error.message+' (run the player-avatar storage SQL setup).';return;}const pub=sb.storage.from('player-avatars').getPublicUrl(path);avatarUrl=pub.data.publicUrl;}
+ const payload={user_id:user.id,display_name:name,country:country||null,avatar_url:avatarUrl};
+ const {error}=await sb.from('profiles').upsert(payload,{onConflict:'user_id'});
  if(error){$('profile-message').textContent='Could not save profile: '+error.message;return}
- $('profile-message').textContent='Profile saved.';await loadProfile();
+ $('profile-message').textContent='Profile saved.';if($('profile-avatar-file'))$('profile-avatar-file').value='';await loadProfile();
 }
 async function loadRegistrations(){
  const {data:regs,error}=await sb.from('tournament_registrations').select('id,tournament_id,player_name,game_player_id,status,created_at').eq('user_id',user.id).order('created_at',{ascending:false});

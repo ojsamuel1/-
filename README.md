@@ -58,3 +58,10 @@ Paid entry fee fields are display-only. The current public standings are round-r
 This package has been statically inspected against the frontend's Supabase table, column, RPC and storage references. JavaScript syntax and ZIP integrity are checked during packaging. Unless explicitly stated otherwise in the delivery message, the SQL has **not** been executed against your live Supabase project or tested against a live PostgreSQL server. Static inspection is not proof of successful deployment.
 
 After installation, test with separate player, administrator and unauthorised accounts before inviting real participants.
+
+
+## Player dashboard repair update
+1. Upload the replacement `index.html`, `dashboard.html`, and `dashboard.js` to GitHub. Keep your existing `config.js`.
+2. In Supabase SQL Editor, run `PLAYER-PROFILE-AND-AVATAR-FIX.sql`.
+3. The public homepage no longer displays an Admin command centre link. Administrators can open `admin.html` directly; admin authentication and role checks remain required.
+4. Player avatars can be selected directly from a phone and uploaded to the `player-avatars` bucket.
