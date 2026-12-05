@@ -23,7 +23,7 @@ async function deleteContent(id){if(!confirm('Permanently delete this public con
 document.addEventListener('DOMContentLoaded',()=>{init();$('content-form')?.addEventListener('submit',saveContent);$('content-cancel')?.addEventListener('click',()=>{$('content-form').reset();$('content-id').value='';$('content-save').textContent='Save content'});$('content-filter')?.addEventListener('change',loadContent)});
 async function createTournament(e){
  e.preventDefault();const user=(await sb.auth.getUser()).data.user;
- const row={title:$('t-name').value.trim(),game:$('t-game').value.trim(),format:$('t-format').value,max_players:Number($('t-capacity').value),registration_deadline:$('t-deadline').value?new Date($('t-deadline').value).toISOString():null,starts_at:$('t-start').value?new Date($('t-start').value).toISOString():null,entry_type:$('t-entry').value,entry_fee:Number($('t-fee').value)||0,prize_description:$('t-prize').value.trim()||null,image_url:(assets.find(a=>a.id===$('t-image-asset')?.value)?.image_url)||null,rules:$('t-rules').value.trim()||null,status:'registration_open',created_by:user.id};
+ const selectedMode=$('t-game-mode')?.value||'';const lowerGame=$('t-game').value.trim().toLowerCase();const defaultTeamSize=selectedMode.includes('Free Fire')||selectedMode.includes('Battle Royale')?4:selectedMode.includes('COD Mobile Multiplayer')?5:null;const row={title:$('t-name').value.trim(),game:$('t-game').value.trim(),...(defaultTeamSize?{game_mode:selectedMode,team_size:defaultTeamSize}:{}),format:$('t-format').value,max_players:Number($('t-capacity').value),registration_deadline:$('t-deadline').value?new Date($('t-deadline').value).toISOString():null,starts_at:$('t-start').value?new Date($('t-start').value).toISOString():null,entry_type:$('t-entry').value,entry_fee:Number($('t-fee').value)||0,prize_description:$('t-prize').value.trim()||null,image_url:(assets.find(a=>a.id===$('t-image-asset')?.value)?.image_url)||null,rules:$('t-rules').value.trim()||null,status:'registration_open',created_by:user.id};
  if(row.entry_type==='paid'&&row.entry_fee<=0)return status('tournament-admin-status','Enter a valid display fee or choose Free. Payments are not collected by this version.','error');
  const {error}=await sb.from('tournaments').insert(row);if(error)return status('tournament-admin-status',error.message,'error');
  $('tournament-form').reset();$('t-capacity').value=16;$('t-fee').value=0;status('tournament-admin-status','Tournament created. Players can now register.','ok');await loadTournaments();
@@ -43,11 +43,13 @@ async function loadTournaments(){
   out+=`<div class="table-row tournament-admin-row"><div><b>${esc(t.title)}</b><small>${esc(t.game)} · ${esc(t.format)} · ${esc(t.status)} · ${approved}/${t.max_players} approved</small><p>${esc(t.prize_description||'No prize details')}</p></div><div class="admin-actions">
   <button class="btn" data-regs="${t.id}">Registrations (${(regs||[]).length})</button>
   <button class="btn" data-gen="${t.id}" ${matches?.length?'disabled':''}>Generate fixtures</button>
+  ${isSquadGame(t.game)?`<button class="btn" data-generate-squads="${t.id}">Generate tournament squads</button>`:''}
   <button class="btn" data-tstatus="${t.id}" data-state="${t.status}">${t.status==='registration_open'?'Close registration':'Open registration'}</button>
   </div><div class="registration-list" id="regs-${t.id}"></div><small>${(matches||[]).length} matches generated</small></div>`;
  }
  host.innerHTML=out;
  host.querySelectorAll('[data-gen]').forEach(b=>b.onclick=()=>generateFixtures(b.dataset.gen));
+ host.querySelectorAll('[data-generate-squads]').forEach(b=>b.onclick=()=>generateTournamentSquads(b.dataset.generateSquads));
  host.querySelectorAll('[data-tstatus]').forEach(b=>b.onclick=()=>setTournamentStatus(b.dataset.tstatus,b.dataset.state==='registration_open'?'registration_closed':'registration_open'));
  host.querySelectorAll('[data-regs]').forEach(b=>b.onclick=()=>toggleRegistrations(b.dataset.regs,ts.find(t=>t.id===b.dataset.regs)));
 }
@@ -75,6 +77,17 @@ async function generateFixtures(id){
  if(error)return status('tournament-admin-status',error.message,'error');
  status('tournament-admin-status',`${data} match slots generated successfully.`,'ok');await loadTournaments();await loadMatchReviews();
 }
+
+function isSquadGame(game){const g=String(game||'').toLowerCase();return g.includes('free fire')||g.includes('call of duty')||g.includes('cod mobile')||g.includes('codm')}
+async function generateTournamentSquads(id){
+ if(!confirm('Automatically create tournament-only squads from approved registrations? Free Fire uses 4 players per squad and Call of Duty Mobile uses 5 players per team unless a valid tournament team size was configured. Players will be assigned randomly for this first version.'))return;
+ status('tournament-admin-status','Generating balanced tournament squads…');
+ const {data,error}=await sb.rpc('generate_tournament_squads',{p_tournament_id:id});
+ if(error)return status('tournament-admin-status',error.message,'error');
+ status('tournament-admin-status',`${data.squad_count} tournament squads created with ${data.member_count} approved players (${data.squad_size} players per squad). Review the teams before sharing them with players.`,'ok');
+ await loadTournaments();
+}
+
 async function loadMatchReviews(){
  const host=$('match-review-list');if(!host)return;
  const {data:subs,error}=await sb.from('match_submissions').select('*').eq('status','pending').order('created_at',{ascending:true});

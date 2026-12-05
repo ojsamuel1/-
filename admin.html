@@ -34,6 +34,7 @@
   <div class="admin-grid">
    <div class="admin-field"><label>Tournament name</label><input id="t-name" required maxlength="120"></div>
    <div class="admin-field"><label>Game</label><input id="t-game" required placeholder="eFootball, PUBG Mobile, Free Fire…"></div>
+   <div class="admin-field"><label>Game mode / team format</label><select id="t-game-mode"><option value="">Standard / not applicable</option><option value="Free Fire Squad">Free Fire Squad · 4 players</option><option value="COD Mobile Multiplayer">COD Mobile Multiplayer · 5 players</option><option value="COD Mobile Battle Royale">COD Mobile Battle Royale · 4 players</option></select><small class="muted">Used for automatic tournament squads.</small></div>
    <div class="admin-field"><label>Format</label><select id="t-format"><option value="single_elimination">Single elimination (bracket)</option><option value="round_robin">Round robin (everyone plays everyone)</option></select></div>
    <div class="admin-field"><label>Maximum players</label><input id="t-capacity" type="number" min="2" max="512" value="16" required></div>
    <div class="admin-field"><label>Registration deadline</label><input id="t-deadline" type="datetime-local"></div>
