@@ -198,11 +198,13 @@ async function loadMatches(regs){
  const matchIds=matches.flatMap(m=>[m.player1_registration_id,m.player2_registration_id]).filter(Boolean);
  const tournamentIds=[...new Set(matches.map(m=>m.tournament_id))];
  const [{data:players,error:playersError},{data:tournaments,error:tournamentsError}]=await Promise.all([
-  sb.from('tournament_registrations').select('id,player_name,game_player_id,status').in('id',matchIds),
+  sb.from('tournament_registrations').select('id,player_name,game_player_id,game_username,game_region,preferred_role,status').in('id',matchIds),
   sb.from('tournaments').select('id,title,game,format').in('id',tournamentIds)
  ]);
  if(playersError){host.innerHTML=listEmpty('Opponent details could not be loaded. Please refresh or contact support: '+playersError.message);return}
  const playerById=Object.fromEntries((players||[]).map(r=>[r.id,r]));
+ const {data:roomRows,error:roomError}=await sb.from('match_connection_details').select('match_id,room_code,room_password,connection_note,updated_at').in('match_id',matches.map(m=>m.id));
+ const roomByMatch=Object.fromEntries((roomRows||[]).map(r=>[r.match_id,r]));
  const tournamentById=Object.fromEntries((tournaments||[]).map(t=>[t.id,t]));
  renderTournamentProgress(regs,tournaments||[],matches);
  renderPlayerNotifications(regs,tournaments||[],matches);
@@ -259,14 +261,20 @@ async function loadMatches(regs){
     <button class="btn primary" type="submit">Submit result for review</button><span class="tiny muted form-status" aria-live="polite"></span>
    </form>`;
   }
+  const room=roomByMatch[m.id];
+  const roomPanel=room?`<div class="match-room-panel"><div class="match-room-head"><b>PRIVATE MATCH CONNECTION</b><span class="tag green">ROOM PUBLISHED</span></div><div class="match-room-code"><span>ROOM CODE</span><strong>${esc(room.room_code)}</strong></div>${room.room_password?`<div class="match-room-code"><span>ROOM PASSWORD</span><strong>${esc(room.room_password)}</strong></div>`:''}${room.connection_note?`<p>${esc(room.connection_note)}</p>`:''}<small class="tiny muted">Only players assigned to this fixture and authorised administrators can view these details.</small></div>`:'';
+  const roomForm=['scheduled','disputed'].includes(m.status)?`<form class="match-room-form" data-match="${esc(m.id)}"><div class="match-form-heading"><b>${room?'Update room details':'Publish room details'}</b><span class="tiny muted">Visible only to assigned players</span></div><label>Game room code<input name="room_code" maxlength="120" required value="${esc(room?.room_code||'')}" placeholder="Enter room code"></label><label>Room password (optional)<input name="room_password" maxlength="120" value="${esc(room?.room_password||'')}" placeholder="Enter room password"></label><label>Instructions (optional)<textarea name="connection_note" rows="2" maxlength="500" placeholder="e.g. Add opponent in-game and join the room">${esc(room?.connection_note||'')}</textarea></label><button class="btn ghost" type="submit">${room?'Update connection details':'Publish connection details'}</button><span class="tiny muted form-status" aria-live="polite"></span></form>`:'';
+  const connectionError=roomError?'<p class="tiny muted">Private room details are temporarily unavailable. Refresh this match later.</p>':'';
+  const gameIdentity=(p)=>[p.game_username?`Username: ${p.game_username}`:'',p.game_player_id?`UID: ${p.game_player_id}`:'',p.game_region?`Region: ${p.game_region}`:'',p.preferred_role?`Role: ${p.preferred_role}`:''].filter(Boolean).map(esc).join(' · ');
   const scoreLine=m.status==='completed'?`<p class="muted">Official score: ${m.score1??'—'} – ${m.score2??'—'}</p>`:'';
   const kickoff=m.scheduled_at?`<div class="match-kickoff"><b>Scheduled kick-off</b><strong>${esc(new Date(m.scheduled_at).toLocaleString('en-NG',{timeZone:'Africa/Lagos',dateStyle:'full',timeStyle:'short'}))}</strong><small>Nigeria time · Africa/Lagos</small></div>`:`<div class="match-kickoff pending"><b>Kick-off time pending</b><small>The administrator has not published a match time yet.</small></div>`;
   html+=`<article class="match-player-card"><div class="match-card-top"><div><span class="tag ${statusClass}">${esc(m.status.replaceAll('_',' '))}</span><p class="eyebrow">${esc(t.title||'Tournament')}</p><h3>Round ${m.round_number} · Match ${m.match_number}</h3></div><span class="match-game-label">${esc(t.game||'Competition match')}</span></div>${kickoff}
-   <div class="match-versus"><div><small>YOU</small><b>${esc(own.player_name||profile?.display_name||'Your player')}</b><span>${esc(own.game_player_id||'')}</span></div><strong>VS</strong><div><small>OPPONENT</small><b>${esc(opponent.player_name||'Opponent pending')}</b><span>${esc(opponent.game_player_id||'')}</span></div></div>
-   ${scoreLine}${result}${form}</article>`;
+   <div class="match-versus"><div><small>YOU</small><b>${esc(own.player_name||profile?.display_name||'Your player')}</b><span>${gameIdentity(own)||'Game identity not supplied'}</span></div><strong>VS</strong><div><small>OPPONENT</small><b>${esc(opponent.player_name||'Opponent pending')}</b><span>${gameIdentity(opponent)||'Opponent identity pending'}</span></div></div>
+   ${connectionError}${roomPanel}${roomForm}${scoreLine}${result}${form}</article>`;
  }
  host.innerHTML=html;
  host.querySelectorAll('.match-submit-form').forEach(form=>form.addEventListener('submit',submitMatchResult));
+ host.querySelectorAll('.match-room-form').forEach(form=>form.addEventListener('submit',publishMatchRoom));
 }
 async function loadTeamManagement(){
  const mineHost=$('dashboard-my-teams'),discoverHost=$('dashboard-discover-teams'),requestsHost=$('dashboard-owned-requests');
@@ -333,6 +341,17 @@ async function reviewDashboardTeamRequest(button){
  const {error}=await sb.from('oj_team_members').update({status:decision}).eq('id',requestId).eq('status','pending');
  if(error){button.disabled=false;button.textContent=decision==='active'?'Approve':'Reject';alert('Could not update membership request: '+error.message);return;}
  await loadTeamManagement();
+}
+
+async function publishMatchRoom(e){
+ e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),status=form.querySelector('.form-status');
+ const roomCode=form.elements.room_code.value.trim(),roomPassword=form.elements.room_password.value.trim(),note=form.elements.connection_note.value.trim();
+ if(!roomCode||roomCode.length>120){status.textContent='Enter a valid room code.';return;}
+ button.disabled=true;status.textContent='Publishing private room details…';
+ const {error}=await sb.rpc('oj_publish_match_room',{p_match_id:form.dataset.match,p_room_code:roomCode,p_room_password:roomPassword||null,p_connection_note:note||null});
+ if(error){status.textContent='Could not publish room details: '+error.message;button.disabled=false;return;}
+ status.textContent='Room details published securely. Refreshing match…';
+ await loadRegistrations();
 }
 async function submitMatchResult(e){
  e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),status=form.querySelector('.form-status');
