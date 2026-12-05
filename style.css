@@ -58,3 +58,19 @@
 @media(hover:hover){.sponsor-marquee:hover .sponsor-marquee-track{animation-play-state:paused}}
 @media(prefers-reduced-motion:reduce){.sponsor-marquee-track{animation:none}}
 @media(max-width:600px){.sponsor-board-inner{gap:10px;padding:0 12px}.sponsor-board-label{font-size:9px;letter-spacing:1px}.sponsor-marquee-track{gap:22px;animation-duration:25s}.global-sponsor-item{font-size:11px}.global-sponsor-item img{width:36px;height:30px}}
+
+/* Phase 2: official rankings and team directory */
+.ranking-controls{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.ranking-controls label,.team-form label{display:flex;flex-direction:column;gap:7px;font-weight:600}
+.ranking-controls select,.team-form input,.team-form select,.team-form textarea{width:100%;min-height:44px;padding:11px 13px;border:1px solid var(--line,#293449);border-radius:10px;background:var(--surface,#101827);color:inherit;font:inherit}
+.ranking-controls select{min-width:220px}
+.table-wrap{width:100%;overflow-x:auto}
+.table-wrap table{width:100%;border-collapse:collapse;min-width:760px}
+.table-wrap th,.table-wrap td{padding:13px 12px;text-align:left;border-bottom:1px solid var(--line,#293449);white-space:nowrap}
+.table-wrap th{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted,#9aa8bb)}
+.team-form{display:grid;gap:16px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.form-grid .full{grid-column:1/-1}
+.team-form textarea{resize:vertical}
+.team-card .team-logo{width:100%;max-height:180px;object-fit:contain;background:rgba(255,255,255,.04);padding:12px}
+@media(max-width:640px){.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}.ranking-controls{align-items:stretch}.ranking-controls select{width:100%}.table-wrap table{min-width:720px}}

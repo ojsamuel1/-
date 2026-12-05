@@ -1,0 +1,25 @@
+OJ SAMUEL-MGC — PHASE 2 WEBSITE UPGRADE
+
+DATABASE
+You have already run the Phase 2 SQL migration in Supabase. Do not rerun the original setup SQL.
+
+UPLOAD
+1. Extract this ZIP on your phone or computer.
+2. Open the --main folder inside it.
+3. Upload/replace the website files in the ROOT of your existing GitHub repository.
+4. Replace app.js, rankings.html, teams.html and style.css with the versions in this package.
+5. Keep config.js unchanged. Do not upload a nested --main folder.
+6. Keep admin.html, admin.js, dashboard.html, dashboard.js and all other existing files.
+7. Commit the changes and wait for GitHub Pages to publish.
+
+TEST
+- Open rankings.html. It should show the official rankings table. It may show no rows until there are approved completed matches.
+- Open teams.html. Sign in first, then create a team. The active team directory should display saved teams.
+- Admin Centre remains separate and is not linked from the public player dashboard.
+
+SECURITY / NOTES
+- Team creation requires an authenticated user.
+- Team records are public only while status is active.
+- Rankings use the oj_public_player_rankings database function.
+- The page does not count pending/unverified match submissions.
+- No Supabase keys were changed in this package.
