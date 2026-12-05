@@ -1,0 +1,5 @@
+OJ SAMUEL-MGC — TEAM PROFILE FIX
+
+Replace the existing website files in your GitHub repository with the files in this --main folder. This package includes the new team.html page and updated app.js/style.css. Keep config.js unchanged. No SQL is required for this fix.
+
+After publishing, open teams.html and tap a team name or View team profile.

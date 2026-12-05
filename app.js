@@ -85,8 +85,32 @@ async function loadPublicTeams(){
  const {data,error}=await sb.from('oj_teams').select('id,name,tag,game,region,description,logo_url,created_at').eq('status','active').order('created_at',{ascending:false});
  if(error){console.error('Teams load error:',error);host.innerHTML='<div class="empty">Teams could not load. Please check team table permissions.</div>';return}
  if(!data?.length){host.innerHTML='<div class="empty">No teams have been created yet. Sign in and create the first team.</div>';return}
- host.innerHTML=data.map(t=>`<article class="card team-card">${t.logo_url?`<img class="content-image team-logo" src="${safeUrl(t.logo_url)}" alt="${esc(t.name)} logo" loading="lazy">`:''}<span class="tag">${esc(t.game)}</span><h3>${esc(t.name)}${t.tag?` <small>[${esc(t.tag)}]</small>`:''}</h3><p class="muted">${esc(t.region||'Region not specified')}</p>${t.description?`<p>${esc(t.description)}</p>`:''}</article>`).join('');
+ host.innerHTML=data.map(t=>`<article class="card team-card">${t.logo_url?`<img class="content-image team-logo" src="${safeUrl(t.logo_url)}" alt="${esc(t.name)} logo" loading="lazy">`:''}<span class="tag">${esc(t.game)}</span><h3><a class="team-profile-link" href="team.html?id=${encodeURIComponent(t.id)}">${esc(t.name)}${t.tag?` <small>[${esc(t.tag)}]</small>`:''}</a></h3><p class="muted">${esc(t.region||'Region not specified')}</p>${t.description?`<p>${esc(t.description)}</p>`:''}<a class="btn ghost" href="team.html?id=${encodeURIComponent(t.id)}">View team profile</a></article>`).join('');
 }
+async function loadTeamProfile(){
+ const host=$('#team-profile');
+ if(!host)return;
+ const id=new URLSearchParams(location.search).get('id');
+ if(!id){host.innerHTML='<div class="empty">No team was selected. Return to the Teams directory.</div>';return}
+ const sb=client();
+ if(!sb){host.innerHTML='<div class="empty">Team profiles are unavailable because Supabase is not configured.</div>';return}
+ host.innerHTML='<div class="empty">Loading team profile…</div>';
+ const {data:t,error}=await sb.from('oj_teams').select('id,name,tag,game,region,description,logo_url,created_at').eq('id',id).eq('status','active').maybeSingle();
+ if(error){console.error('Team profile error:',error);host.innerHTML='<div class="empty">Could not load this team profile. Please refresh and try again.</div>';return}
+ if(!t){host.innerHTML='<div class="empty">This team does not exist or is no longer active.</div>';return}
+ let memberHtml='<p class="muted">Team member details will appear here when membership is enabled for this team.</p>';
+ const {data:members,error:memberError}=await sb.from('oj_team_members').select('user_id,member_role,status').eq('team_id',id).eq('status','active');
+ if(!memberError&&members){
+  if(members.length){
+   const ids=members.map(m=>m.user_id);
+   const {data:profiles}=await sb.from('profiles').select('id,display_name,player_id,avatar_url').in('id',ids);
+   const byId=new Map((profiles||[]).map(p=>[p.id,p]));
+   memberHtml=`<div class="grid">${members.map(m=>{const p=byId.get(m.user_id)||{};return `<article class="card team-member-card">${p.avatar_url?`<img class="team-logo" src="${safeUrl(p.avatar_url)}" alt="${esc(p.display_name||'Player')}" loading="lazy">`:''}<strong>${esc(p.display_name||p.player_id||'OJ SAMUEL player')}</strong><p class="muted">${esc(m.member_role||'player')}</p></article>`}).join('')}</div>`;
+  }else memberHtml='<p class="muted">No active members have joined this team yet.</p>';
+ }
+ host.innerHTML=`<article class="panel section team-profile-card">${t.logo_url?`<img class="content-image team-profile-logo" src="${safeUrl(t.logo_url)}" alt="${esc(t.name)} logo">`:''}<span class="tag">${esc(t.game)}</span><h1>${esc(t.name)}${t.tag?` <small>[${esc(t.tag)}]</small>`:''}</h1><p class="muted">${esc(t.region||'Region not specified')}</p><p>${esc(t.description||'No team description has been added yet.')}</p><p class="muted">Created ${new Date(t.created_at).toLocaleDateString()}</p></article><section class="panel section"><h2>Team members</h2>${memberHtml}</section><p><a class="btn ghost" href="teams.html">Back to teams</a></p>`;
+}
+
 async function createPublicTeam(e){
  e.preventDefault();
  const form=e.currentTarget, message=$('#team-form-message'), sb=client();
@@ -105,4 +129,4 @@ async function createPublicTeam(e){
 
 async function initAuth(){const sb=client(),status=$('#auth-status');if(status){if(!sb)status.textContent='Supabase is not configured. Add your project URL and public anon key in config.js.';else{const {data:{session}}=await sb.auth.getSession();status.textContent=session?`Signed in as ${session.user.email}`:'You are not signed in.';if(session&&$('#welcome'))$('#welcome').textContent='Welcome back'}}const form=$('#auth-form');if(form)form.addEventListener('submit',async e=>{e.preventDefault();await authAction('signin')});$('#signup-btn')?.addEventListener('click',()=>authAction('signup'));$('#signout-btn')?.addEventListener('click',async()=>{if(sb){await sb.auth.signOut();location.reload()}})}
 async function authAction(mode){const msg=$('#auth-message'),sb=client();if(!sb){if(msg)msg.textContent='Configure Supabase in config.js first.';return}const email=$('#email')?.value,password=$('#password')?.value;if(!email||!password){if(msg)msg.textContent='Enter your email and password.';return}if(msg)msg.textContent='Please wait…';const result=mode==='signup'?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});if(msg)msg.textContent=result.error?result.error.message:(mode==='signup'?'Account created. Check your email if confirmation is enabled.':'Signed in successfully.');if(!result.error&&mode==='signin')setTimeout(()=>location.href='dashboard.html',700)}
-document.addEventListener('DOMContentLoaded',()=>{header();footer();initAuth();loadPublicContent();loadOfficialRankings();loadPublicTeams();$('#team-create-form')?.addEventListener('submit',createPublicTeam)});
+document.addEventListener('DOMContentLoaded',()=>{header();footer();initAuth();loadPublicContent();loadOfficialRankings();loadPublicTeams();loadTeamProfile();$('#team-create-form')?.addEventListener('submit',createPublicTeam)});
