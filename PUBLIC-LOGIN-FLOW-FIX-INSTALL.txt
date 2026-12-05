@@ -1,0 +1,13 @@
+OJ SAMUEL — PUBLIC LOGIN FLOW FIX
+
+Upload and replace the files in this package in the root of your existing GitHub Pages website.
+
+Changes:
+1. Successful player sign-in returns to index.html (the public homepage), not dashboard.html.
+2. All public pages remain the same for logged-in and logged-out visitors.
+3. Logged-in players see a “My Profile” button in the public navigation; it opens dashboard.html.
+4. Logged-out visitors continue to see Login and Register.
+5. The Player Dashboard has a clear “Return to Public Website” button.
+6. Admin Centre remains separate and private.
+
+No database or SQL changes are required. Do not replace config.js or your Supabase keys.

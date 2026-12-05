@@ -4,7 +4,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const cfg=window.OJ_SAMUEL_CONFIG;
 let sb,user,profile;
 function msg(s){$('dashboard-message').textContent=s}
-function header(){const el=$('site-header');if(el)el.innerHTML=`<div class="topbar"><div class="wrap nav"><a class="brand" href="index.html"><img src="./oj-samuel-mg-logo.png" alt="OJ SAMUEL"><span>OJ SAMUEL</span></a><nav class="navlinks"><a href="games.html">Games</a><a href="tournaments.html">Tournaments</a><a href="live.html">Live</a><a href="rankings.html">Rankings</a><a href="players.html">Players</a></nav><div class="navactions"><a class="btn ghost" href="index.html">Website</a></div></div></div>`}
+function header(){const el=$('site-header');if(el)el.innerHTML=`<div class="topbar"><div class="wrap nav"><a class="brand" href="index.html"><img src="./oj-samuel-mg-logo.png" alt="OJ SAMUEL"><span>OJ SAMUEL</span></a><nav class="navlinks"><a href="games.html">Games</a><a href="tournaments.html">Tournaments</a><a href="live.html">Live</a><a href="rankings.html">Rankings</a><a href="players.html">Players</a></nav><div class="navactions"><a class="btn primary" href="index.html">Return to Public Website</a></div></div></div>`}
 function footer(){const el=$('site-footer');if(el)el.innerHTML=`<div class="wrap footer"><div><b>OJ SAMUEL MGC</b><p class="muted">Your skill. Your stage. Your legacy.</p><small>© ${new Date().getFullYear()} OJ SAMUEL</small></div><div class="footerlinks"><a href="rules.html">Rules</a><a href="support.html">Support</a><a href="privacy.html">Privacy</a></div></div>`}
 function listEmpty(t){return `<div class="empty">${esc(t)}</div>`}
 async function init(){
