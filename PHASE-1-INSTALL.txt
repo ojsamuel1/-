@@ -1,0 +1,27 @@
+OJ SAMUEL-MGC — PHASE 1 REPAIR UPDATE
+
+This package preserves the existing site files and Supabase configuration.
+It updates:
+- app.js: sponsor destination URLs without a scheme are normalized to https://
+- app.js: a shared moving sponsor logo board is rendered after the site header on public pages
+- style.css: responsive marquee styling and reduced-motion support
+
+INSTALLATION
+1. Download and extract this ZIP.
+2. Open the --main folder.
+3. Upload ALL files and folders inside --main to the ROOT of your existing GitHub repository.
+4. Choose Replace files when GitHub asks. Do not upload the outer --main folder as a nested folder.
+5. Do not change config.js or run the Supabase SQL again for this update.
+6. Wait for GitHub Pages to publish, then refresh the site. On mobile, use a private/incognito tab if cached.
+
+TEST
+- Open index.html and at least two other public pages (games.html, tournaments.html, news.html).
+- Confirm sponsor logos move across the board near the top.
+- Tap a sponsor with a URL saved as www.example.com (without https://): it should open https://www.example.com.
+- Admin Centre and Player Dashboard should not display the public sponsor board.
+
+IMPORTANT
+The sponsor board displays campaigns marked active and within their start/end dates, with an image_url.
+A campaign with no destination URL has no external destination.
+This package is a Phase 1 repair update, not a certification that the entire platform is world-leading or production audited.
+The live Supabase project and every user workflow still require live testing.
