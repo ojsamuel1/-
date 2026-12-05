@@ -15,10 +15,12 @@ async function init(){
  if(error||!session){msg('Please sign in to access your player dashboard.');$('auth-status').textContent='You are not signed in.';$('overview-registrations').innerHTML=listEmpty('Sign in to view your personal competition overview.');$('my-tournaments').innerHTML=listEmpty('Sign in to view your tournaments.');$('my-matches').innerHTML=listEmpty('Sign in to view your matches.');return}
  user=session.user;$('player-email').textContent=user.email||'';$('auth-status').textContent=`Signed in as ${user.email||'your OJ SAMUEL account'}`;$('welcome').textContent='Welcome to your command centre';msg('Your player account is connected.');
  await loadProfile();
- await Promise.all([loadAvailableTournaments(),loadRegistrations()]);
+ await Promise.all([loadAvailableTournaments(),loadRegistrations(),loadTeamManagement()]);
  $('profile-form').addEventListener('submit',saveProfile);
  $('refresh-matches')?.addEventListener('click',()=>loadRegistrations());
  $('refresh-notifications')?.addEventListener('click',()=>loadRegistrations());
+ $('refresh-teams')?.addEventListener('click',loadTeamManagement);
+ $('dashboard-team-create')?.addEventListener('submit',createDashboardTeam);
  $('signout-btn').addEventListener('click',async()=>{await sb.auth.signOut();location.href='login.html'});
  $('password-reset').addEventListener('click',async()=>{const {error}=await sb.auth.resetPasswordForEmail(user.email,{redirectTo:location.origin+location.pathname});msg(error?error.message:'Password reset email requested. Check your inbox.');});
 }
@@ -264,6 +266,72 @@ async function loadMatches(regs){
  }
  host.innerHTML=html;
  host.querySelectorAll('.match-submit-form').forEach(form=>form.addEventListener('submit',submitMatchResult));
+}
+async function loadTeamManagement(){
+ const mineHost=$('dashboard-my-teams'),discoverHost=$('dashboard-discover-teams'),requestsHost=$('dashboard-owned-requests');
+ if(!mineHost||!discoverHost||!requestsHost||!sb||!user)return;
+ mineHost.innerHTML=listEmpty('Loading your teams…');discoverHost.innerHTML=listEmpty('Loading active teams…');requestsHost.innerHTML=listEmpty('Loading membership requests…');
+ const [teamsResult,membersResult]=await Promise.all([
+  sb.from('oj_teams').select('id,name,tag,game,region,description,logo_url,owner_id,status,created_at').eq('status','active').order('created_at',{ascending:false}),
+  sb.from('oj_team_members').select('id,team_id,user_id,member_role,status,created_at').eq('user_id',user.id)
+ ]);
+ if(teamsResult.error){discoverHost.innerHTML=listEmpty('Active teams could not be loaded: '+teamsResult.error.message);}
+ if(membersResult.error){mineHost.innerHTML=listEmpty('Your team memberships could not be loaded: '+membersResult.error.message);}
+ const teams=teamsResult.data||[],members=membersResult.data||[],teamById=new Map(teams.map(t=>[t.id,t]));
+ const owned=teams.filter(t=>t.owner_id===user.id);
+ const mine=members.map(m=>({membership:m,team:teamById.get(m.team_id)})).filter(x=>x.team||x.membership.status!=='left');
+ const ownedIds=owned.map(t=>t.id);
+ if(mineHost){
+  if(!mine.length&&!owned.length)mineHost.innerHTML=listEmpty('You have not joined or created a team yet. Create a team or request to join one below.');
+  else mineHost.innerHTML=[...owned.map(t=>`<article class="team-dashboard-card"><div><span class="tag green">OWNER</span><h4>${esc(t.name)} ${t.tag?`<small>[${esc(t.tag)}]</small>`:''}</h4><p class="muted">${esc(t.game)} · ${esc(t.region||'Region not specified')}</p></div><a class="btn ghost" href="team.html?id=${encodeURIComponent(t.id)}">View team</a></article>`),...mine.map(({membership:m,team:t})=>`<article class="team-dashboard-card"><div><span class="tag ${m.status==='active'?'green':''}">${esc(m.status.toUpperCase())} · ${esc(m.member_role||'PLAYER')}</span><h4>${esc(t?.name||'Team')}</h4><p class="muted">${esc(t?.game||'Game unavailable')} · ${esc(t?.region||'Region not specified')}</p></div>${t?`<a class="btn ghost" href="team.html?id=${encodeURIComponent(t.id)}">View team</a>`:''}</article>`)].join('');
+ }
+ if(discoverHost){
+  if(teamsResult.error){}else if(!teams.length)discoverHost.innerHTML=listEmpty('No active teams are available yet.');
+  else discoverHost.innerHTML=teams.map(t=>{
+   const existing=members.find(m=>m.team_id===t.id);
+   const isOwner=t.owner_id===user.id;
+   let action=isOwner?'<span class="tag green">YOUR TEAM</span>':existing?.status==='active'?'<span class="tag green">MEMBER</span>':existing?.status==='pending'?'<span class="tag">REQUEST PENDING</span>':existing?.status==='rejected'?'<span class="tag red">REQUEST DECLINED</span>':existing?.status==='left'?'<span class="tag">PREVIOUS MEMBER</span>':`<button class="btn primary team-request-join" data-team-id="${esc(t.id)}" type="button">Request to join</button>`;
+   return `<article class="team-dashboard-card"><div><span class="tag">${esc(t.game)}</span><h4>${esc(t.name)} ${t.tag?`<small>[${esc(t.tag)}]</small>`:''}</h4><p class="muted">${esc(t.region||'Region not specified')}</p>${t.description?`<p>${esc(t.description)}</p>`:''}</div><div class="team-dashboard-actions"><a class="btn ghost" href="team.html?id=${encodeURIComponent(t.id)}">View team</a>${action}</div></article>`;
+  }).join('');
+  discoverHost.querySelectorAll('.team-request-join').forEach(btn=>btn.addEventListener('click',()=>requestDashboardTeamJoin(btn)));
+ }
+ if(requestsHost){
+  if(!ownedIds.length)requestsHost.innerHTML=listEmpty('You do not own an active team with membership requests.');
+  else{
+   const {data:reqs,error}=await sb.from('oj_team_members').select('id,team_id,user_id,member_role,status,created_at').in('team_id',ownedIds).eq('status','pending').order('created_at',{ascending:true});
+   if(error)requestsHost.innerHTML=listEmpty('Membership requests could not be loaded: '+error.message);
+   else if(!reqs?.length)requestsHost.innerHTML=listEmpty('There are no pending membership requests for your teams.');
+   else{
+    const ids=[...new Set(reqs.map(r=>r.user_id))];
+    const {data:profiles}=await sb.from('profiles').select('id,display_name,player_id').in('id',ids);
+    const profileById=new Map((profiles||[]).map(p=>[p.id,p]));
+    requestsHost.innerHTML=reqs.map(r=>{const t=teamById.get(r.team_id),p=profileById.get(r.user_id)||{};return `<article class="team-dashboard-card"><div><span class="tag">PENDING REQUEST</span><h4>${esc(p.display_name||p.player_id||'OJ SAMUEL Player')}</h4><p class="muted">Request to join ${esc(t?.name||'your team')}</p></div><div class="team-dashboard-actions"><button class="btn primary team-request-review" data-request-id="${esc(r.id)}" data-decision="active" type="button">Approve</button><button class="btn ghost team-request-review" data-request-id="${esc(r.id)}" data-decision="rejected" type="button">Reject</button></div></article>`}).join('');
+    requestsHost.querySelectorAll('.team-request-review').forEach(btn=>btn.addEventListener('click',()=>reviewDashboardTeamRequest(btn)));
+   }
+  }
+ }
+}
+async function createDashboardTeam(e){
+ e.preventDefault();const form=e.currentTarget,notice=$('dashboard-team-create-message'),button=form.querySelector('button[type="submit"]');
+ const fd=new FormData(form),name=String(fd.get('name')||'').trim(),game=String(fd.get('game')||'');
+ if(name.length<2||!game){notice.textContent='Enter a team name and choose a game.';return;}
+ button.disabled=true;notice.textContent='Creating your team…';
+ const payload={name,tag:String(fd.get('tag')||'').trim().toUpperCase(),game,region:String(fd.get('region')||'').trim(),description:String(fd.get('description')||'').trim(),logo_url:String(fd.get('logo_url')||'').trim()||null,owner_id:user.id};
+ const {error}=await sb.from('oj_teams').insert(payload);
+ if(error){notice.textContent='Team creation failed: '+error.message;button.disabled=false;return;}
+ notice.textContent='Team created successfully. You are its owner.';form.reset();button.disabled=false;await loadTeamManagement();
+}
+async function requestDashboardTeamJoin(button){
+ const teamId=button.dataset.teamId;button.disabled=true;button.textContent='Sending…';
+ const {error}=await sb.from('oj_team_members').insert({team_id:teamId,user_id:user.id,member_role:'player',status:'pending'});
+ if(error){button.disabled=false;button.textContent='Request to join';alert(error.code==='23505'?'You already have a membership record for this team.':`Join request failed: ${error.message}`);return;}
+ await loadTeamManagement();
+}
+async function reviewDashboardTeamRequest(button){
+ const requestId=button.dataset.requestId,decision=button.dataset.decision;button.disabled=true;button.textContent=decision==='active'?'Approving…':'Rejecting…';
+ const {error}=await sb.from('oj_team_members').update({status:decision}).eq('id',requestId).eq('status','pending');
+ if(error){button.disabled=false;button.textContent=decision==='active'?'Approve':'Reject';alert('Could not update membership request: '+error.message);return;}
+ await loadTeamManagement();
 }
 async function submitMatchResult(e){
  e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),status=form.querySelector('.form-status');

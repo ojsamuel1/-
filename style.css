@@ -116,3 +116,17 @@
 .player-notification-item p{margin:0 0 9px}
 .player-notification-item .text-link{font-size:13px}
 @media(max-width:560px){.player-notification-item{padding:12px}.player-notification-top{align-items:flex-start}}
+
+/* OJ SAMUEL player team management */
+.team-dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
+.team-dashboard-block{border:1px solid var(--line);border-radius:14px;padding:16px;background:rgba(10,17,29,.55);margin-top:16px}
+.team-dashboard-block h3{margin:0 0 12px;font:700 18px 'Space Grotesk'}
+.team-dashboard-form{display:grid;gap:11px}
+.team-dashboard-list{display:grid;gap:10px}
+.team-dashboard-card{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(120deg,#101a2b,#0b111d)}
+.team-dashboard-card h4{font:700 16px 'Space Grotesk';margin:8px 0 4px}
+.team-dashboard-card p{margin:4px 0}
+.team-dashboard-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.team-dashboard-actions .btn,.team-dashboard-card>.btn{white-space:nowrap}
+.team-discover-block,.team-requests-block{margin-top:18px}
+@media(max-width:760px){.team-dashboard-grid{grid-template-columns:1fr}.team-dashboard-card{align-items:flex-start;flex-direction:column}.team-dashboard-actions{justify-content:flex-start}}
