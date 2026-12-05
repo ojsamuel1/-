@@ -21,12 +21,29 @@ async function changeContentStatus(id,state){const {error}=await sb.from('site_c
 async function deleteContent(id){if(!confirm('Permanently delete this public content item?'))return;const {error}=await sb.from('site_content').delete().eq('id',id);if(error)return status('content-status-message',error.message,'error');status('content-status-message','Content deleted.','ok');await loadContent()}
 
 document.addEventListener('DOMContentLoaded',()=>{init();$('content-form')?.addEventListener('submit',saveContent);$('content-cancel')?.addEventListener('click',()=>{$('content-form').reset();$('content-id').value='';$('content-save').textContent='Save content'});$('content-filter')?.addEventListener('change',loadContent)});
+function tournamentFormRow(){
+ const selectedMode=$('t-game-mode')?.value||'';const defaultTeamSize=selectedMode.includes('Free Fire')||selectedMode.includes('Battle Royale')?4:selectedMode.includes('COD Mobile Multiplayer')?5:null;
+ return {title:$('t-name').value.trim(),game:$('t-game').value.trim(),...(selectedMode?{game_mode:selectedMode}:{}),...(defaultTeamSize?{team_size:defaultTeamSize}:{}),format:$('t-format').value,max_players:Number($('t-capacity').value),registration_deadline:$('t-deadline').value?new Date($('t-deadline').value).toISOString():null,starts_at:$('t-start').value?new Date($('t-start').value).toISOString():null,entry_type:$('t-entry').value,entry_fee:Number($('t-fee').value)||0,prize_description:$('t-prize').value.trim()||null,image_url:(assets.find(a=>a.id===$('t-image-asset')?.value)?.image_url)||null,rules:$('t-rules').value.trim()||null,match_duration_minutes:Number($('t-match-duration')?.value||30),break_between_matches_minutes:Number($('t-match-break')?.value||10),daily_start_time:$('t-daily-start')?.value||'09:00',daily_end_time:$('t-daily-end')?.value||'21:00',max_concurrent_matches:Number($('t-max-concurrent')?.value||4),timezone:'Africa/Lagos'};
+}
+function toLocalDateTime(value){if(!value)return '';const d=new Date(value);if(Number.isNaN(d.getTime()))return '';const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;}
 async function createTournament(e){
- e.preventDefault();const user=(await sb.auth.getUser()).data.user;
- const selectedMode=$('t-game-mode')?.value||'';const lowerGame=$('t-game').value.trim().toLowerCase();const defaultTeamSize=selectedMode.includes('Free Fire')||selectedMode.includes('Battle Royale')?4:selectedMode.includes('COD Mobile Multiplayer')?5:null;const row={title:$('t-name').value.trim(),game:$('t-game').value.trim(),...(defaultTeamSize?{game_mode:selectedMode,team_size:defaultTeamSize}:{}),format:$('t-format').value,max_players:Number($('t-capacity').value),registration_deadline:$('t-deadline').value?new Date($('t-deadline').value).toISOString():null,starts_at:$('t-start').value?new Date($('t-start').value).toISOString():null,entry_type:$('t-entry').value,entry_fee:Number($('t-fee').value)||0,prize_description:$('t-prize').value.trim()||null,image_url:(assets.find(a=>a.id===$('t-image-asset')?.value)?.image_url)||null,rules:$('t-rules').value.trim()||null,status:'registration_open',match_duration_minutes:Number($('t-match-duration')?.value||30),break_between_matches_minutes:Number($('t-match-break')?.value||10),daily_start_time:$('t-daily-start')?.value||'09:00',daily_end_time:$('t-daily-end')?.value||'21:00',max_concurrent_matches:Number($('t-max-concurrent')?.value||4),timezone:'Africa/Lagos',created_by:user.id};
+ e.preventDefault();const row=tournamentFormRow();
  if(row.entry_type==='paid'&&row.entry_fee<=0)return status('tournament-admin-status','Enter a valid display fee or choose Free. Payments are not collected by this version.','error');
- const {error}=await sb.from('tournaments').insert(row);if(error)return status('tournament-admin-status',error.message,'error');
- $('tournament-form').reset();$('t-capacity').value=16;$('t-fee').value=0;status('tournament-admin-status','Tournament created. Players can now register.','ok');await loadTournaments();
+ const editingId=$('tournament-edit-id')?.value;
+ let result;
+ if(editingId){result=await sb.from('tournaments').update(row).eq('id',editingId);}
+ else {const user=(await sb.auth.getUser()).data.user;result=await sb.from('tournaments').insert({...row,status:'registration_open',created_by:user.id});}
+ if(result.error)return status('tournament-admin-status',result.error.message,'error');
+ $('tournament-form').reset();if($('tournament-edit-id'))$('tournament-edit-id').value='';$('t-capacity').value=16;$('t-fee').value=0;$('t-match-duration').value=30;$('t-match-break').value=10;$('t-daily-start').value='09:00';$('t-daily-end').value='21:00';$('t-max-concurrent').value=4;$('tournament-save').textContent='Create tournament';$('tournament-cancel-edit').hidden=true;status('tournament-admin-status',editingId?'Tournament updated successfully.':'Tournament created. Players can now register.','ok');await loadTournaments();
+}
+function editTournament(t){if(!t)return;const set=(id,v)=>{const e=$(id);if(e)e.value=v??''};set('tournament-edit-id',t.id);set('t-name',t.title);set('t-game',t.game);set('t-game-mode',t.game_mode||'');set('t-format',t.format);set('t-capacity',t.max_players);set('t-deadline',toLocalDateTime(t.registration_deadline));set('t-start',toLocalDateTime(t.starts_at));set('t-entry',t.entry_type);set('t-fee',t.entry_fee);set('t-prize',t.prize_description);set('t-rules',t.rules);set('t-match-duration',t.match_duration_minutes||30);set('t-match-break',t.break_between_matches_minutes??10);set('t-daily-start',t.daily_start_time||'09:00');set('t-daily-end',t.daily_end_time||'21:00');set('t-max-concurrent',t.max_concurrent_matches||4);const asset=assets.find(a=>a.image_url===t.image_url);set('t-image-asset',asset?.id||'');$('tournament-save').textContent='Save tournament changes';$('tournament-cancel-edit').hidden=false;$('tournament-form').scrollIntoView({behavior:'smooth',block:'start'});status('tournament-admin-status',`Editing: ${t.title}`,'ok');}
+function cancelTournamentEdit(){$('tournament-form').reset();$('tournament-edit-id').value='';$('t-capacity').value=16;$('t-fee').value=0;$('t-match-duration').value=30;$('t-match-break').value=10;$('t-daily-start').value='09:00';$('t-daily-end').value='21:00';$('t-max-concurrent').value=4;$('tournament-save').textContent='Create tournament';$('tournament-cancel-edit').hidden=true;status('tournament-admin-status','Edit cancelled.','');}
+async function deleteTournament(id){
+ const [{count:registrations, error:re},{count:matches,error:me}] = await Promise.all([sb.from('tournament_registrations').select('id',{count:'exact',head:true}).eq('tournament_id',id),sb.from('tournament_matches').select('id',{count:'exact',head:true}).eq('tournament_id',id)]);
+ if(re||me)return status('tournament-admin-status',(re||me).message,'error');
+ if((registrations||0)>0||(matches||0)>0)return status('tournament-admin-status','This tournament has registrations or fixtures. For safety, deletion is blocked. Close registration or cancel it instead; existing player and match history is protected.','error');
+ if(!confirm('Permanently delete this empty tournament? This cannot be undone.'))return;
+ const {error}=await sb.from('tournaments').delete().eq('id',id);if(error)return status('tournament-admin-status',error.message,'error');status('tournament-admin-status','Empty tournament deleted.','ok');await loadTournaments();
 }
 async function loadTournaments(){
  const host=$('tournament-admin-list');if(!host)return;
@@ -41,7 +58,7 @@ async function loadTournaments(){
   ]);
   const approved=(regs||[]).filter(r=>r.status==='approved').length;
   out+=`<div class="table-row tournament-admin-row"><div><b>${esc(t.title)}</b><small>${esc(t.game)} · ${esc(t.format)} · ${esc(t.status)} · ${approved}/${t.max_players} approved</small><p>${esc(t.prize_description||'No prize details')}</p></div><div class="admin-actions">
-  <button class="btn" data-regs="${t.id}">Registrations (${(regs||[]).length})</button>
+  <button class="btn" data-edit-tournament="${t.id}">Edit tournament</button><button class="btn" data-delete-tournament="${t.id}">Delete empty tournament</button><button class="btn" data-regs="${t.id}">Registrations (${(regs||[]).length})</button>
   <button class="btn" data-gen="${t.id}" ${matches?.length?'disabled':''}>Generate fixtures</button>
   ${matches?.length?`<button class="btn primary" data-schedule="${t.id}">Generate match dates & times</button>`:''}
   ${isSquadGame(t.game)?`<button class="btn" data-generate-squads="${t.id}">Generate tournament squads</button>`:''}
@@ -54,6 +71,8 @@ async function loadTournaments(){
  host.querySelectorAll('[data-generate-squads]').forEach(b=>b.onclick=()=>generateTournamentSquads(b.dataset.generateSquads));
  host.querySelectorAll('[data-tstatus]').forEach(b=>b.onclick=()=>setTournamentStatus(b.dataset.tstatus,b.dataset.state==='registration_open'?'registration_closed':'registration_open'));
  host.querySelectorAll('[data-regs]').forEach(b=>b.onclick=()=>toggleRegistrations(b.dataset.regs,ts.find(t=>t.id===b.dataset.regs)));
+ host.querySelectorAll('[data-edit-tournament]').forEach(b=>b.onclick=()=>editTournament(ts.find(t=>t.id===b.dataset.editTournament)));
+ host.querySelectorAll('[data-delete-tournament]').forEach(b=>b.onclick=()=>deleteTournament(b.dataset.deleteTournament));
 }
 async function toggleRegistrations(id,t){
  const box=$('regs-'+id);if(!box)return;

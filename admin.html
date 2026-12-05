@@ -31,6 +31,7 @@
 <div class="panel admin-panel" id="tournament-operations">
  <div class="section-head"><div><p class="eyebrow">COMPETITION OPERATIONS</p><h2>Tournament control</h2></div><span class="tag">Fixture engine</span></div>
  <form id="tournament-form">
+  <input type="hidden" id="tournament-edit-id" value="">
   <div class="admin-grid">
    <div class="admin-field"><label>Tournament name</label><input id="t-name" required maxlength="120"></div>
    <div class="admin-field"><label>Game</label><input id="t-game" required placeholder="eFootball, PUBG Mobile, Free Fire…"></div>
@@ -51,7 +52,7 @@
    <div class="admin-field"><label>Tournament image</label><select id="t-image-asset"><option value="">No image selected</option></select><small class="muted">Upload a new image in the Media library above, then select it here.</small></div>
   </div>
   <div class="admin-field"><label>Description and rules</label><textarea id="t-rules" rows="4"></textarea></div>
-  <div class="actions"><button class="btn primary" type="submit">Create tournament</button></div>
+  <div class="actions"><button class="btn primary" id="tournament-save" type="submit">Create tournament</button><button class="btn" id="tournament-cancel-edit" type="button" hidden>Cancel edit</button></div>
  </form>
  <div id="tournament-admin-status" class="admin-status" aria-live="polite"></div>
  <h3>Manage tournaments</h3><div id="tournament-admin-list"></div>

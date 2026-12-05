@@ -167,14 +167,8 @@
 .review-card[hidden]{display:none!important}
 @media(max-width:620px){.match-review-toolbar{grid-template-columns:1fr}.match-review-toolbar>.btn{width:100%}.match-review-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.match-review-stat{padding:10px}.match-review-stat b{font-size:19px}.review-versus{gap:7px;padding:10px}}
 
-
-/* Stage 7 stability patch: keep the referee review area from shifting or animating on mobile. */
-#match-review{position:relative;isolation:isolate;transform:none!important;animation:none!important;transition:none!important;overflow-anchor:none;contain:layout style;}
-#match-review .match-review-summary,
-#match-review #match-review-list,
-#match-review .review-card{transform:none!important;animation:none!important;transition:none!important;will-change:auto!important;}
-#match-review .review-card:hover{transform:none!important;box-shadow:none!important;}
-#match-review #match-review-list{min-width:0;overflow-wrap:anywhere;}
-#match-review .review-card{min-width:0;overflow:hidden;}
-#match-review .review-versus>div{min-width:0;}
-@media(prefers-reduced-motion:reduce){#match-review,#match-review *{scroll-behavior:auto!important;animation:none!important;transition:none!important;}}
+/* Stage 7 stability: keep referee review cards static and prevent mobile layout jitter */
+#match-review, #match-review *{animation:none!important;transition:none!important;transform:none!important;scroll-behavior:auto!important}
+#match-review{contain:layout style;overflow-anchor:none}
+#match-review .review-card,#match-review .review-versus,#match-review .review-evidence{position:relative;min-width:0}
+#match-review .review-evidence img{display:block;max-width:100%;height:115px;object-fit:cover}
