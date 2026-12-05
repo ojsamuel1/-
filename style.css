@@ -80,3 +80,16 @@
 
 /* Team membership request controls */
 .team-join-panel{margin:1rem 0}.team-join-panel .notice{margin:12px 0}.team-join-panel button:disabled{opacity:.65;cursor:wait}
+
+/* OJ SAMUEL official player match history */
+.match-history-divider{height:1px;background:var(--line);margin:26px 0 20px}
+.match-history-heading{margin-bottom:10px}
+.match-history-list{display:grid;gap:10px}
+.match-history-item{border:1px solid var(--line);border-radius:12px;padding:14px 15px;background:linear-gradient(120deg,#101a2b,#0b111d)}
+.match-history-main{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.match-history-main h4{font:700 16px 'Space Grotesk';margin:8px 0 3px}
+.match-history-main p{margin:4px 0}
+.match-history-score{display:grid;justify-items:end;gap:4px;white-space:nowrap}
+.match-history-score strong{font:700 23px 'Space Grotesk';color:#e8c66d}
+.match-history-score small{font-size:10px;color:var(--muted);letter-spacing:.7px}
+@media(max-width:560px){.match-history-item{padding:12px}.match-history-main{align-items:flex-start}.match-history-score strong{font-size:19px}}

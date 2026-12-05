@@ -129,16 +129,16 @@ async function loadRegistrations(){
 }
 async function loadMatches(regs){
  const host=$('my-matches');
- if(!regs.length){host.innerHTML=listEmpty('Your assigned fixtures will appear here after tournament approval and fixture generation.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';$('stat-winrate').textContent='0%';return}
+ if(!regs.length){host.innerHTML=listEmpty('Your assigned fixtures will appear here after tournament approval and fixture generation.');$('my-match-history').innerHTML=listEmpty('No officially completed matches yet.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';$('stat-winrate').textContent='0%';return}
  const approved=regs.filter(r=>r.status==='approved');const ids=approved.map(r=>r.id);
- if(!ids.length){host.innerHTML=listEmpty('Your registrations are awaiting approval. Matches appear after approval and fixture generation.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';$('stat-winrate').textContent='0%';return}
+ if(!ids.length){host.innerHTML=listEmpty('Your registrations are awaiting approval. Matches appear after approval and fixture generation.');$('my-match-history').innerHTML=listEmpty('No officially completed matches yet.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';$('stat-winrate').textContent='0%';return}
  const [a,b]=await Promise.all([
   sb.from('tournament_matches').select('*').in('player1_registration_id',ids),
   sb.from('tournament_matches').select('*').in('player2_registration_id',ids)
  ]);
  if(a.error||b.error){host.innerHTML=listEmpty('Match records could not be loaded: '+(a.error?.message||b.error?.message));return}
  const matches=[...(a.data||[]),...(b.data||[])].filter((m,i,arr)=>arr.findIndex(x=>x.id===m.id)===i).sort((x,y)=>new Date(x.created_at)-new Date(y.created_at)||x.round_number-y.round_number||x.match_number-y.match_number);
- if(!matches.length){host.innerHTML=listEmpty('Your fixtures have not been generated yet. Once the administrator creates the bracket, your matches will appear here.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';$('stat-winrate').textContent='0%';return}
+ if(!matches.length){host.innerHTML=listEmpty('Your fixtures have not been generated yet. Once the administrator creates the bracket, your matches will appear here.');$('my-match-history').innerHTML=listEmpty('No officially completed matches yet.');$('stat-matches').textContent='0';$('stat-wins').textContent='0';$('stat-losses').textContent='0';$('stat-winrate').textContent='0%';return}
  const matchIds=matches.flatMap(m=>[m.player1_registration_id,m.player2_registration_id]).filter(Boolean);
  const tournamentIds=[...new Set(matches.map(m=>m.tournament_id))];
  const [{data:players,error:playersError},{data:tournaments,error:tournamentsError}]=await Promise.all([
@@ -148,6 +148,23 @@ async function loadMatches(regs){
  if(playersError){host.innerHTML=listEmpty('Opponent details could not be loaded. Please refresh or contact support: '+playersError.message);return}
  const playerById=Object.fromEntries((players||[]).map(r=>[r.id,r]));
  const tournamentById=Object.fromEntries((tournaments||[]).map(t=>[t.id,t]));
+ const history=(matches||[]).filter(m=>m.status==='completed');
+ const historyHost=$('my-match-history');
+ if(historyHost){
+  if(!history.length) historyHost.innerHTML=listEmpty('No officially completed matches yet. Your approved results will appear here.');
+  else historyHost.innerHTML=history.slice().reverse().map(m=>{
+   const ownId=ids.includes(m.player1_registration_id)?m.player1_registration_id:m.player2_registration_id;
+   const ownIsP1=ownId===m.player1_registration_id;
+   const opponentId=ownIsP1?m.player2_registration_id:m.player1_registration_id;
+   const own=playerById[ownId]||regs.find(r=>r.id===ownId)||{};
+   const opponent=playerById[opponentId]||{};
+   const t=tournamentById[m.tournament_id]||{};
+   const mine=ownIsP1?m.score1:m.score2,opp=ownIsP1?m.score2:m.score1;
+   const outcome=m.winner_registration_id===ownId?'WIN':m.winner_registration_id===opponentId?'LOSS':'DRAW';
+   const outcomeClass=outcome==='WIN'?'green':outcome==='LOSS'?'red':'';
+   return `<article class="match-history-item"><div class="match-history-main"><div><span class="tag ${outcomeClass}">${outcome}</span><h4>${esc(opponent.player_name||'Opponent')}</h4><p class="muted">${esc(t.title||'Tournament')} · ${esc(t.game||'Game not listed')}</p><small class="tiny muted">Round ${Number(m.round_number)||'—'} · Match ${Number(m.match_number)||'—'}</small></div><div class="match-history-score"><strong>${mine??'—'} – ${opp??'—'}</strong><small>Official score</small></div></div></article>`;
+  }).join('');
+ }
  const submissionResults=await Promise.all(matches.map(m=>sb.from('match_submissions').select('id,submitted_by,score_for,score_against,notes,status,rejection_reason,created_at').eq('match_id',m.id).order('created_at',{ascending:false}).limit(5)));
  const completed=matches.filter(m=>m.status==='completed');
  const wins=completed.filter(m=>m.winner_registration_id&&ids.includes(m.winner_registration_id)).length;
