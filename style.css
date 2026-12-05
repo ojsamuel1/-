@@ -107,3 +107,12 @@
 .progress-track span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#c49a3a,#f1d78b);transition:width .25s ease}
 .progress-meta{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted)}
 .progress-meta b{color:var(--text);white-space:nowrap}
+
+/* OJ SAMUEL personal player notification feed */
+.player-notifications-list{display:grid;gap:11px}
+.player-notification-item{border:1px solid var(--line);border-radius:12px;padding:14px 15px;background:linear-gradient(120deg,#101a2b,#0b111d)}
+.player-notification-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.player-notification-item h3{font:700 16px 'Space Grotesk';margin:10px 0 5px}
+.player-notification-item p{margin:0 0 9px}
+.player-notification-item .text-link{font-size:13px}
+@media(max-width:560px){.player-notification-item{padding:12px}.player-notification-top{align-items:flex-start}}
