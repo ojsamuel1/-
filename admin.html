@@ -65,7 +65,9 @@
 </div>
 <div class="panel admin-panel" id="match-review">
  <div class="section-head"><div><p class="eyebrow">REFEREE DESK</p><h2>Match evidence & result review</h2></div><span class="tag">Admin decision required</span></div>
- <p class="muted">Review uploaded screenshots and player score submissions. Approving a result records the official score and advances the winner in elimination brackets.</p>
+ <p class="muted">Review every player submission, including matches involving your own player account. Inspect evidence, correct score orientation, then approve or reject with a reason. Approved results update official match records and standings.</p>
+ <div class="match-review-toolbar"><div class="admin-field"><label for="match-review-search">Search pending reviews</label><input id="match-review-search" type="search" placeholder="Tournament, match or player name"></div><button class="btn" type="button" id="match-review-refresh">Refresh referee queue</button></div>
+ <div id="match-review-summary" class="match-review-summary"></div>
  <div id="match-review-list"><p class="muted">No submissions loaded.</p></div>
  <div id="match-review-status" class="admin-status" aria-live="polite"></div>
 </div>

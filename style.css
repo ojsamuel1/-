@@ -142,3 +142,27 @@
 /* Stage 6: Admin Matchday Control Centre */
 .matchday-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:18px 0}.matchday-toolbar select{min-width:210px;min-height:44px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:inherit}.matchday-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.matchday-stat{padding:14px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(135deg,#101b2c,#0b111d);display:grid;gap:4px}.matchday-stat b{font:700 24px 'Space Grotesk';color:#e8c66d}.matchday-stat span{font-size:11px;color:var(--muted)}.matchday-card{padding:16px;margin:14px 0;border:1px solid var(--line);border-radius:15px;background:linear-gradient(135deg,#101a2a,#0a111d)}.matchday-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.matchday-card-head h3{margin:9px 0 4px}.matchday-kickoff{display:grid;gap:5px;text-align:right}.matchday-kickoff small,.matchday-versus small{font-size:9px;letter-spacing:1px;color:var(--muted)}.matchday-kickoff b{color:#e8c66d}.matchday-versus{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:14px 0;margin:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.matchday-versus>div{display:grid;gap:4px;min-width:0}.matchday-versus>div:last-child{text-align:right}.matchday-versus b{overflow-wrap:anywhere}.matchday-versus span{font-size:11px;color:var(--muted);overflow-wrap:anywhere}.matchday-versus>strong{font-size:12px;color:#e8c66d}.matchday-tools{display:grid;gap:13px}.matchday-reschedule{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}.matchday-reschedule label{display:grid;gap:6px;font-size:12px;color:var(--muted)}.matchday-reschedule input{min-height:43px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#080d16;color:#fff}.matchday-room-form{padding:13px;border:1px solid #345244;border-radius:11px;background:rgba(10,25,19,.55)}.matchday-room-form .admin-field input{width:100%;min-height:42px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#080d16;color:#fff}.matchday-room-form .admin-grid{margin-bottom:10px}
 @media(max-width:640px){.matchday-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.matchday-card{padding:12px}.matchday-kickoff{text-align:left}.matchday-reschedule{align-items:stretch;flex-direction:column}.matchday-reschedule label,.matchday-reschedule input{width:100%}.matchday-versus{gap:7px}}
+
+
+/* Stage 7: official match verification and referee desk */
+.match-review-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:end;margin:18px 0}
+.match-review-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.match-review-stat{background:#0c1422;border:1px solid var(--line);border-radius:10px;padding:13px 15px}
+.match-review-stat b{display:block;font:700 23px 'Space Grotesk';color:#fff}
+.match-review-stat span{font-size:12px;color:var(--muted)}
+.review-card{padding:18px;margin:14px 0;border-color:#31415b}
+.review-card-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.own-match-tag{background:#3a2d16;color:#f5d58b}
+.review-versus{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;padding:14px;margin:12px 0;background:#0b1220;border:1px solid var(--line);border-radius:10px}
+.review-versus>div{display:grid;gap:5px;min-width:0}
+.review-versus>div:last-child{text-align:right}
+.review-versus small{font-size:10px;color:#83aef0;font-weight:800;letter-spacing:1px}
+.review-versus b{overflow-wrap:anywhere}
+.review-versus span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.review-versus>strong{color:#8ca2c3;font-size:12px}
+.review-orientation{padding:9px 11px;border-left:3px solid #4b8cff;background:#111d30;color:#c8d8f1;font-size:12px}
+.review-evidence{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.evidence-preview{display:grid;gap:6px;max-width:180px;color:#9fc2ff;font-size:12px}
+.evidence-preview img{width:100%;height:115px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#080b12}
+.review-card[hidden]{display:none!important}
+@media(max-width:620px){.match-review-toolbar{grid-template-columns:1fr}.match-review-toolbar>.btn{width:100%}.match-review-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.match-review-stat{padding:10px}.match-review-stat b{font-size:19px}.review-versus{gap:7px;padding:10px}}
