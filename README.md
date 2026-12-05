@@ -65,3 +65,10 @@ After installation, test with separate player, administrator and unauthorised ac
 2. In Supabase SQL Editor, run `PLAYER-PROFILE-AND-AVATAR-FIX.sql`.
 3. The public homepage no longer displays an Admin command centre link. Administrators can open `admin.html` directly; admin authentication and role checks remain required.
 4. Player avatars can be selected directly from a phone and uploaded to the `player-avatars` bucket.
+
+
+## Player dashboard repair (latest package)
+- Dashboard profile lookup and updates use `profiles.id = auth.uid()`; the immutable `player_id` is never overwritten.
+- Player profile pictures are selected directly from the device and uploaded to the `player-avatars` bucket.
+- The public-site footer no longer displays an Admin link. Administrators can still open `admin.html` directly; its existing authentication and admin-role checks remain in place.
+- Keep your existing `config.js` and Supabase public key unchanged.

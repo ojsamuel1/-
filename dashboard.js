@@ -20,24 +20,56 @@ async function init(){
  $('password-reset').addEventListener('click',async()=>{const {error}=await sb.auth.resetPasswordForEmail(user.email,{redirectTo:location.origin+location.pathname});msg(error?error.message:'Password reset email requested. Check your inbox.');});
 }
 async function loadProfile(){
- const {data,error}=await sb.from('profiles').select('*').eq('user_id',user.id).maybeSingle();
- if(error){$('player-id').textContent='Unavailable';$('profile-message').textContent='Profile load error: '+error.message+' — run PLAYER-PROFILE-AND-AVATAR-FIX.sql in Supabase.';return}
+ const {data,error}=await sb.from('profiles').select('id,player_id,display_name,country,avatar_url,created_at').eq('id',user.id).maybeSingle();
+ if(error){
+  $('player-id').textContent='Unavailable';
+  $('profile-message').textContent='Profile load error: '+error.message;
+  return;
+ }
  profile=data;
- $('player-id').textContent=data?.player_id||'Not assigned';
- const name=data?.display_name||user.user_metadata?.display_name||'OJ SAMUEL Player';
- $('player-name').textContent=name;$('profile-name').value=data?.display_name||'';
- $('profile-country').value=data?.country||'';if(data?.avatar_url){$('player-avatar').innerHTML=`<img src="${esc(data.avatar_url)}" alt="Player profile picture">`;}else $('player-avatar').textContent=(name.trim().slice(0,2)||'OJ').toUpperCase();
+ if(!data){
+  $('player-id').textContent='Not assigned';
+  $('profile-message').textContent='No player profile is linked to this account yet. Please contact competition support.';
+  return;
+ }
+ $('player-id').textContent=data.player_id||'Not assigned';
+ const name=data.display_name||user.user_metadata?.display_name||'OJ SAMUEL Player';
+ $('player-name').textContent=name;
+ $('profile-name').value=data.display_name||'';
+ $('profile-country').value=data.country||'';
+ if(data.avatar_url){
+  $('player-avatar').innerHTML=`<img src="${esc(data.avatar_url)}" alt="Player profile picture">`;
+ }else{
+  $('player-avatar').textContent=(name.trim().slice(0,2)||'OJ').toUpperCase();
+ }
 }
 async function saveProfile(e){
- e.preventDefault();const name=$('profile-name').value.trim(),country=$('profile-country').value.trim(),avatar=$('profile-avatar').value.trim();
- if(!name){$('profile-message').textContent='Enter your display name.';return}
- let avatarUrl=profile?.avatar_url||null;
+ e.preventDefault();
+ const name=$('profile-name').value.trim();
+ const country=$('profile-country').value.trim();
  const file=$('profile-avatar-file')?.files?.[0];
- if(file){if(file.size>5*1024*1024){$('profile-message').textContent='Image must be 5 MB or smaller.';return;}if(!['image/jpeg','image/png','image/webp'].includes(file.type)){$('profile-message').textContent='Choose a JPG, PNG or WebP image.';return;}const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const path=`${user.id}/avatar-${Date.now()}.${ext}`;const up=await sb.storage.from('player-avatars').upload(path,file,{upsert:true,contentType:file.type});if(up.error){$('profile-message').textContent='Image upload failed: '+up.error.message+' (run the player-avatar storage SQL setup).';return;}const pub=sb.storage.from('player-avatars').getPublicUrl(path);avatarUrl=pub.data.publicUrl;}
- const payload={user_id:user.id,display_name:name,country:country||null,avatar_url:avatarUrl};
- const {error}=await sb.from('profiles').upsert(payload,{onConflict:'user_id'});
- if(error){$('profile-message').textContent='Could not save profile: '+error.message;return}
- $('profile-message').textContent='Profile saved.';if($('profile-avatar-file'))$('profile-avatar-file').value='';await loadProfile();
+ if(!name){$('profile-message').textContent='Enter your display name.';return;}
+ if(!profile?.id){$('profile-message').textContent='Your player profile could not be found. Your Player ID has not been changed.';return;}
+ let avatarUrl=profile.avatar_url||null;
+ if(file){
+  if(file.size>5*1024*1024){$('profile-message').textContent='Image must be 5 MB or smaller.';return;}
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)){$('profile-message').textContent='Choose a JPG, PNG or WebP image.';return;}
+  const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+  const path=`${user.id}/avatar-${Date.now()}.${ext}`;
+  $('profile-message').textContent='Uploading your profile picture…';
+  const up=await sb.storage.from('player-avatars').upload(path,file,{upsert:false,contentType:file.type});
+  if(up.error){$('profile-message').textContent='Image upload failed: '+up.error.message;return;}
+  const pub=sb.storage.from('player-avatars').getPublicUrl(path);
+  avatarUrl=pub.data.publicUrl;
+ }
+ const payload={display_name:name,country:country||null,avatar_url:avatarUrl};
+ const {data,error}=await sb.from('profiles').update(payload).eq('id',user.id).select('id,player_id,display_name,country,avatar_url,created_at').maybeSingle();
+ if(error){$('profile-message').textContent='Could not save profile: '+error.message;return;}
+ if(!data){$('profile-message').textContent='Profile was not updated. Check your profile access policy.';return;}
+ profile=data;
+ $('profile-message').textContent='Profile saved successfully. Your Player ID remains '+data.player_id+'.';
+ if($('profile-avatar-file'))$('profile-avatar-file').value='';
+ await loadProfile();
 }
 async function loadRegistrations(){
  const {data:regs,error}=await sb.from('tournament_registrations').select('id,tournament_id,player_name,game_player_id,status,created_at').eq('user_id',user.id).order('created_at',{ascending:false});
