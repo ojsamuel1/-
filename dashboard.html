@@ -1,88 +1,34 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="OJ SAMUEL player command centre. Manage your esports profile, teams and competitions.">
-  <meta name="theme-color" content="#080b12">
-  <title>Player Dashboard | OJ SAMUEL</title>
-  <link rel="stylesheet" href="./style.css">
-  <link rel="icon" type="image/png" href="./oj-samuel-mg-logo.png">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="./config.js"></script>
-  <script defer src="./app.js"></script>
-</head>
-<body>
-  <header id="site-header"></header>
-
-  <main>
-    <section class="pagehead wrap">
-      <p class="eyebrow">PLAYER COMMAND CENTRE</p>
-      <h1 id="welcome">Your dashboard</h1>
-      <p class="lead">Manage your profile, teams and competitions. Your journey to the global stage starts here.</p>
-    </section>
-
-    <section class="wrap dashboard">
-      <aside class="panel side-menu" aria-label="Player dashboard navigation">
-        <a href="#overview">Overview</a>
-        <a href="#competitions">Competitions</a>
-        <a href="rankings.html">Rankings</a>
-        <a href="games.html">Games</a>
-        <a href="teams.html">Teams</a>
-        <a href="#settings">Settings</a>
-      </aside>
-
-      <div class="dashboard-content">
-        <section id="overview" class="panel">
-          <div class="section-head">
-            <div>
-              <p class="eyebrow">YOUR PERFORMANCE</p>
-              <h2>Player overview</h2>
-            </div>
-            <span class="tag">PLAYER PROFILE</span>
-          </div>
-          <div class="kpis">
-            <article class="kpi"><small>Competitions</small><strong>—</strong><small class="muted">Your registered events</small></article>
-            <article class="kpi"><small>Verified wins</small><strong>—</strong><small class="muted">Confirmed match victories</small></article>
-            <article class="kpi"><small>Global rank</small><strong>—</strong><small class="muted">Based on eligible results</small></article>
-          </div>
-          <p class="notice">Your player statistics will appear here when verified tournament results and your account are connected. Sample results are not displayed as real achievements.</p>
-        </section>
-
-        <section id="competitions" class="panel" style="margin-top:16px">
-          <div class="section-head">
-            <div><p class="eyebrow">YOUR ESPORTS JOURNEY</p><h2>My competitions</h2></div>
-            <a class="text-link" href="tournaments.html">Explore tournaments →</a>
-          </div>
-          <div class="empty">
-            <div class="gameicon" style="margin:0 auto 14px">OJ</div>
-            <h3>No competitions yet</h3>
-            <p class="muted">When you register for a tournament, your upcoming competitions and match details will appear here.</p>
-            <a class="btn primary" href="tournaments.html">Find a tournament</a>
-          </div>
-        </section>
-
-        <section class="panel" style="margin-top:16px">
-          <p class="eyebrow">ACCOUNT SECURITY</p>
-          <h2>Account access</h2>
-          <p class="muted" id="auth-status">Checking account connection…</p>
-          <div class="actions">
-            <a class="btn primary" href="login.html">Sign in / Register</a>
-            <button class="btn ghost" id="signout-btn" type="button">Sign out</button>
-          </div>
-          <p class="tiny muted">Sign-in becomes available after your Supabase project URL and public client key are configured. Never share your service-role key in website files.</p>
-        </section>
-
-        <section id="settings" class="panel" style="margin-top:16px">
-          <p class="eyebrow">PROFILE MANAGEMENT</p>
-          <h2>Build your player profile</h2>
-          <p class="muted">Add your supported game IDs, country, preferred games and team details after signing in.</p>
-          <a class="btn" href="login.html">Account settings</a>
-        </section>
-      </div>
-    </section>
-  </main>
-
-  <footer id="site-footer"></footer>
-</body>
-</html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b12"><meta name="description" content="OJ SAMUEL MGC player esports command centre">
+<title>Player Command Centre | OJ SAMUEL</title>
+<link rel="stylesheet" href="./style.css"><link rel="icon" type="image/png" href="./oj-samuel-mg-logo.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./config.js"></script><script defer src="./dashboard.js"></script>
+</head><body><header id="site-header"></header>
+<main class="wrap oj-player">
+ <div class="player-heading"><div><p class="eyebrow">OJ SAMUEL · PLAYER PORTAL</p><h1 id="welcome">Player Command Centre</h1><p class="muted">Your competition journey, performance and player identity.</p></div><a class="btn ghost" href="tournaments.html">Explore tournaments ↗</a></div>
+ <div id="dashboard-message" class="notice">Connecting to your player account…</div>
+ <section class="player-identity panel"><div class="player-avatar" id="player-avatar">OJ</div><div class="identity-main"><span class="tag green" id="verification">ACCOUNT CONNECTED</span><h2 id="player-name">Player</h2><p class="muted" id="player-email">—</p><p class="player-id">PLAYER ID <strong id="player-id">Loading…</strong></p></div><a class="btn primary" href="#profile">Edit profile</a></section>
+ <section class="kpis player-kpis">
+  <article class="kpi"><small>Tournaments</small><strong id="stat-tournaments">—</strong><small>Registered competitions</small></article>
+  <article class="kpi"><small>Matches played</small><strong id="stat-matches">—</strong><small>Assigned match records</small></article>
+  <article class="kpi"><small>Wins</small><strong id="stat-wins">—</strong><small>Verified victories</small></article>
+  <article class="kpi"><small>Losses</small><strong id="stat-losses">—</strong><small>Verified defeats</small></article>
+ </section>
+ <div class="dashboard player-layout">
+  <aside class="panel side-menu player-menu" aria-label="Player dashboard navigation">
+   <a class="active" href="#overview">◈ Overview</a><a href="#profile">◎ My Profile</a><a href="#tournaments">🏆 Tournaments</a><a href="#matches">⚔ My Matches</a><a href="rankings.html">↗ Leaderboard</a><a href="#rewards">◇ Rewards & Prizes</a><a href="#achievements">✦ Achievements</a><a href="#notifications">◉ Notifications</a><a href="support.html">? Support Centre</a><a href="#security">⚙ Security & Settings</a>
+  </aside>
+  <div class="dashboard-content">
+   <section id="overview" class="panel player-section"><div class="section-head"><div><p class="eyebrow">YOUR ESPORTS JOURNEY</p><h2>Competition overview</h2></div><a class="text-link" href="tournaments.html">Browse events →</a></div><div id="overview-registrations" class="empty">Loading your competitions…</div></section>
+   <section id="profile" class="panel player-section"><p class="eyebrow">PLAYER IDENTITY</p><h2>My Profile</h2><p class="muted">Your unique Player ID is permanent. Keep your account details accurate.</p><form id="profile-form" class="form profile-form"><div class="admin-grid"><label>Display name<input id="profile-name" maxlength="80" required></label><label>Country<input id="profile-country" maxlength="80" placeholder="e.g. Nigeria"></label></div><label>Profile picture URL<input id="profile-avatar" type="url" placeholder="https://…"></label><button class="btn primary" type="submit">Save profile</button><span id="profile-message" class="tiny muted"></span></form></section>
+   <section id="tournaments" class="panel player-section"><div class="section-head"><div><p class="eyebrow">COMPETITION CENTRE</p><h2>My Tournaments</h2></div><a class="btn primary" href="tournaments.html">Register for tournament</a></div><div id="my-tournaments" class="empty">Loading…</div></section>
+   <section id="matches" class="panel player-section"><p class="eyebrow">MATCH CENTRE</p><h2>My Matches</h2><div id="my-matches" class="empty">Loading…</div></section>
+   <section id="rewards" class="panel player-section"><p class="eyebrow">PRIZE & REWARD CENTRE</p><h2>Rewards & Prizes</h2><div class="empty">Prize records and payout management will appear here when the prize-management module is activated. No prize or payment status is assumed.</div></section>
+   <section id="achievements" class="panel player-section"><p class="eyebrow">PLAYER MILESTONES</p><h2>Achievements</h2><div class="empty">Achievements will be awarded from verified competition results. No sample badges are shown as earned.</div></section>
+   <section id="notifications" class="panel player-section"><p class="eyebrow">UPDATES</p><h2>Notifications</h2><div class="empty">Your account currently has no connected notification feed. Important competition updates remain available through official announcements.</div></section>
+   <section id="security" class="panel player-section"><p class="eyebrow">ACCOUNT PROTECTION</p><h2>Security & Settings</h2><p class="muted" id="auth-status">Checking sign-in status…</p><div class="actions"><button class="btn" id="password-reset" type="button">Send password reset email</button><button class="btn ghost" id="signout-btn" type="button">Sign out</button></div><p class="tiny muted">Two-factor authentication and active-session management depend on the security options enabled for your Supabase Auth project.</p></section>
+  </div>
+ </div>
+</main><footer id="site-footer"></footer></body></html>

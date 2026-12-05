@@ -8,6 +8,7 @@ This repository is the existing OJ SAMUEL static website (HTML, CSS and JavaScri
 - `admin.html`, `admin.js` — administrator content, media, sponsor and tournament operations
 - `tournaments.html`, `tournament-portal.js` — tournament registration, assigned matches, evidence submission and standings
 - `app.js`, `style.css`, `config.js` — shared frontend
+- `dashboard.html`, `dashboard.js` — redesigned mobile-first player command centre, connected to the existing profile, tournament registration and match tables
 - `supabase-setup.sql` — consolidated database, RLS, RPC and storage installation
 - `ADMIN_SETUP_GUIDE.txt` — Android-friendly installation and first-admin procedure
 
@@ -47,7 +48,7 @@ The SQL is designed for a new project and can be re-run for this schema. It does
 - Double elimination, group stages, Swiss, playoffs or season leagues.
 - Payments, paid-entry collection, prize payouts, refunds or wallet balances.
 - Publisher API verification, anti-cheat, automated screenshot authenticity checks or live game-state feeds.
-- Real-time livestream hosting, notifications, global ranking algorithms or full player-profile management.
+- Real-time livestream hosting, notifications, global ranking algorithms or full player-profile management beyond the currently connected profile fields; profile photo upload, notifications, prize payouts, support-ticket workflow, 2FA enforcement, login history and achievements are not yet implemented.
 - Production legal compliance, identity/age verification, safeguarding, dispute appeals and regional tax/payment handling.
 
 Paid entry fee fields are display-only. The current public standings are round-robin standings generated from approved results; they are not a global player ranking system.
