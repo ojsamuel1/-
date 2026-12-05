@@ -95,20 +95,54 @@ async function loadTeamProfile(){
  const sb=client();
  if(!sb){host.innerHTML='<div class="empty">Team profiles are unavailable because Supabase is not configured.</div>';return}
  host.innerHTML='<div class="empty">Loading team profile…</div>';
- const {data:t,error}=await sb.from('oj_teams').select('id,name,tag,game,region,description,logo_url,created_at').eq('id',id).eq('status','active').maybeSingle();
+ const {data:t,error}=await sb.from('oj_teams').select('id,name,tag,game,region,description,logo_url,owner_id,created_at').eq('id',id).eq('status','active').maybeSingle();
  if(error){console.error('Team profile error:',error);host.innerHTML='<div class="empty">Could not load this team profile. Please refresh and try again.</div>';return}
  if(!t){host.innerHTML='<div class="empty">This team does not exist or is no longer active.</div>';return}
- let memberHtml='<p class="muted">Team member details will appear here when membership is enabled for this team.</p>';
- const {data:members,error:memberError}=await sb.from('oj_team_members').select('user_id,member_role,status').eq('team_id',id).eq('status','active');
- if(!memberError&&members){
-  if(members.length){
-   const ids=members.map(m=>m.user_id);
-   const {data:profiles}=await sb.from('profiles').select('id,display_name,player_id,avatar_url').in('id',ids);
-   const byId=new Map((profiles||[]).map(p=>[p.id,p]));
-   memberHtml=`<div class="grid">${members.map(m=>{const p=byId.get(m.user_id)||{};return `<article class="card team-member-card">${p.avatar_url?`<img class="team-logo" src="${safeUrl(p.avatar_url)}" alt="${esc(p.display_name||'Player')}" loading="lazy">`:''}<strong>${esc(p.display_name||p.player_id||'OJ SAMUEL player')}</strong><p class="muted">${esc(m.member_role||'player')}</p></article>`}).join('')}</div>`;
-  }else memberHtml='<p class="muted">No active members have joined this team yet.</p>';
+ const {data:{user}}=await sb.auth.getUser();
+ let membership=null;
+ if(user){
+  const {data:ownMembership,error:ownMembershipError}=await sb.from('oj_team_members').select('id,status,member_role').eq('team_id',id).eq('user_id',user.id).maybeSingle();
+  if(!ownMembershipError)membership=ownMembership;
  }
- host.innerHTML=`<article class="panel section team-profile-card">${t.logo_url?`<img class="content-image team-profile-logo" src="${safeUrl(t.logo_url)}" alt="${esc(t.name)} logo">`:''}<span class="tag">${esc(t.game)}</span><h1>${esc(t.name)}${t.tag?` <small>[${esc(t.tag)}]</small>`:''}</h1><p class="muted">${esc(t.region||'Region not specified')}</p><p>${esc(t.description||'No team description has been added yet.')}</p><p class="muted">Created ${new Date(t.created_at).toLocaleDateString()}</p></article><section class="panel section"><h2>Team members</h2>${memberHtml}</section><p><a class="btn ghost" href="teams.html">Back to teams</a></p>`;
+ let joinHtml='';
+ if(!user){
+  joinHtml='<section class="panel section team-join-panel"><h2>Join this team</h2><p class="muted">Sign in to your player account to request membership.</p><a class="btn primary" href="login.html">Login to join</a></section>';
+ }else if(membership?.status==='active'){
+  joinHtml='<section class="panel section team-join-panel"><h2>Team membership</h2><p class="tag green">You are an active member</p></section>';
+ }else if(membership?.status==='pending'){
+  joinHtml='<section class="panel section team-join-panel"><h2>Team membership</h2><p class="notice">Your join request is pending approval by the team owner.</p></section>';
+ }else if(membership?.status==='rejected'){
+  joinHtml='<section class="panel section team-join-panel"><h2>Team membership</h2><p class="muted">Your previous request was declined. Contact the team owner for assistance.</p></section>';
+ }else if(t.owner_id===user.id){
+  joinHtml='<section class="panel section team-join-panel"><h2>Team membership</h2><p class="tag green">You are the team owner</p></section>';
+ }else{
+  joinHtml='<section class="panel section team-join-panel"><h2>Join this team</h2><p class="muted">Send a membership request to the team owner.</p><button class="btn primary" id="team-join-button" type="button">Request to join</button><p id="team-join-message" class="muted" role="status" aria-live="polite"></p></section>';
+ }
+ let memberHtml='<p class="muted">No active members have joined this team yet.</p>';
+ const {data:members,error:memberError}=await sb.from('oj_team_members').select('user_id,member_role,status').eq('team_id',id).eq('status','active');
+ if(!memberError&&members?.length){
+  const ids=members.map(m=>m.user_id);
+  const {data:profiles}=await sb.from('profiles').select('id,display_name,player_id,avatar_url').in('id',ids);
+  const byId=new Map((profiles||[]).map(p=>[p.id,p]));
+  memberHtml=`<div class="grid">${members.map(m=>{const p=byId.get(m.user_id)||{};return `<article class="card team-member-card">${p.avatar_url?`<img class="team-logo" src="${safeUrl(p.avatar_url)}" alt="${esc(p.display_name||'Player')}" loading="lazy">`:''}<strong>${esc(p.display_name||p.player_id||'OJ SAMUEL player')}</strong><p class="muted">${esc(m.member_role||'player')}</p></article>`}).join('')}</div>`;
+ }
+ host.innerHTML=`<article class="panel section team-profile-card">${t.logo_url?`<img class="content-image team-profile-logo" src="${safeUrl(t.logo_url)}" alt="${esc(t.name)} logo">`:''}<span class="tag">${esc(t.game)}</span><h1>${esc(t.name)}${t.tag?` <small>[${esc(t.tag)}]</small>`:''}</h1><p class="muted">${esc(t.region||'Region not specified')}</p><p>${esc(t.description||'No team description has been added yet.')}</p><p class="muted">Created ${new Date(t.created_at).toLocaleDateString()}</p></article>${joinHtml}<section class="panel section"><h2>Team members</h2>${memberHtml}</section><p><a class="btn ghost" href="teams.html">Back to teams</a></p>`;
+ const joinButton=$('#team-join-button');
+ joinButton?.addEventListener('click',async()=>{
+  const message=$('#team-join-message');
+  joinButton.disabled=true;
+  if(message)message.textContent='Submitting your request…';
+  const {error:joinError}=await sb.from('oj_team_members').insert({team_id:id,user_id:user.id,member_role:'player',status:'pending'});
+  if(joinError){
+   console.error('Team join request error:',joinError);
+   if(message)message.textContent=joinError.code==='23505'?'You have already requested or joined this team.':joinError.message;
+   joinButton.disabled=false;
+   return;
+  }
+  if(message)message.textContent='Your request has been submitted. It is pending approval by the team owner.';
+  joinButton.textContent='Request submitted';
+  await loadTeamProfile();
+ });
 }
 
 async function createPublicTeam(e){

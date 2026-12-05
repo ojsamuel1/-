@@ -77,3 +77,6 @@
 
 /* Phase 2 team profile links and detail layout */
 .team-profile-link{color:inherit;text-decoration:none}.team-profile-link:hover{text-decoration:underline}.team-profile-logo{max-width:180px;max-height:180px;object-fit:contain;margin-bottom:1rem}.team-member-card{display:flex;align-items:center;gap:.75rem}.team-member-card .team-logo{width:56px;height:56px;object-fit:cover;border-radius:50%}
+
+/* Team membership request controls */
+.team-join-panel{margin:1rem 0}.team-join-panel .notice{margin:12px 0}.team-join-panel button:disabled{opacity:.65;cursor:wait}
