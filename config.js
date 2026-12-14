@@ -1,6 +1,16 @@
-// Add your Supabase project URL and PUBLIC anon/publishable key here.
-// Never put a service_role key, database password or payment secret in browser code.
+
+/*
+ * OJ SAMUEL – MOBILE GAMES COMPETITION
+ * Supabase Configuration
+ *
+ * IMPORTANT:
+ * Only use your public anon/publishable key here.
+ * Never place your service_role key or database password
+ * inside this file.
+ */
+
 window.OJ_SAMUEL_CONFIG = {
   SUPABASE_URL: "https://tyxxhnkrlqsnigvhzfol.supabase.co",
+
   SUPABASE_ANON_KEY: "sb_publishable_LcvnHJOxYg9quJOCyuyLKw_CfL1rTa4"
 };
